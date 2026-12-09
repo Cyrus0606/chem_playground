@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HKDSE Chemistry Master</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    html { font-size: 17px; }
+    body {
+      background-color: #090e1a;
+      background-image:
+        radial-gradient(at 0% 0%, rgba(34, 211, 238, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(168, 85, 247, 0.08) 0px, transparent 50%);
+      color: #f1f5f9;
+      min-height: 100vh;
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
+    }
+    .neon-btn { transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    .neon-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 0 22px rgba(34, 211, 238, 0.28); }
+    .neon-btn:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+    .liquid-fill { transition: fill 1.4s ease-in-out, stop-color 1.4s ease-in-out; }
+    @keyframes bubbleRise {
+      0% { transform: translateY(0) scale(0.8); opacity: 0; }
+      30% { opacity: 0.75; }
+      100% { transform: translateY(-48px) scale(1.2); opacity: 0; }
+    }
+    .bubble { animation: bubbleRise 2.2s infinite ease-in; }
+    .bubble-delay-1 { animation-delay: 0.6s; }
+    .bubble-delay-2 { animation-delay: 1.3s; }
+    @keyframes pulseFlame { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+    .flame-active { display: inline-block; animation: pulseFlame 1s infinite ease-in-out; }
+    .chem-chip { transition: all 0.15s ease; }
+    .chem-chip:hover { background-color: rgba(34, 211, 238, 0.2); border-color: rgba(34, 211, 238, 0.6); color: #67e8f9; }
+    .blur-active .mem-pill:not(.revealed) .mem-pill-text { filter: blur(6px); user-select: none; }
+    .mem-pill { transition: all 0.15s ease; }
+    .mem-pill:hover { transform: translateY(-1px); }
+    @keyframes shakeError {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px); }
+      40% { transform: translateX(6px); }
+      60% { transform: translateX(-4px); }
+      80% { transform: translateX(4px); }
+    }
+    .shake-err { animation: shakeError 0.35s ease-in-out; }
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: #090e1a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+    /* ---------- NEW: hero ambient motion ---------- */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.04); }
+    }
+    .hero-orb { animation: floatSlow 7s ease-in-out infinite; }
+    .hero-orb-2 { animation: floatSlow 7s ease-in-out infinite; animation-delay: -3.5s; }
+    .hero-orb-3 { animation: floatSlow 9s ease-in-out infinite; animation-delay: -1.5s; }
+
+    /* ---------- NEW: hero stat tile hover ---------- */
+    .hero-stat {
+      transition:
+        transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.25s ease,
+        background-color 0.25s ease;
+    }
+    .hero-stat:hover {
+      transform: translateY(-3px);
+      background-color: rgba(15, 23, 42, 0.9);
+    }
+
+    /* ---------- NEW: brand halo on hover ---------- */
+    .brand-logo { position: relative; }
+    .brand-logo::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(34,211,238,0.55), rgba(168,85,247,0.55));
+      opacity: 0;
+      filter: blur(10px);
+      z-index: -1;
+      transition: opacity 0.3s ease;
+    }
+    .brand-logo:hover::after { opacity: 1; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-orb, .hero-orb-2, .hero-orb-3,
+      .bubble, .flame-active, .shake-err { animation: none !important; }
+      .neon-btn:hover:not(:disabled),
+      .hero-stat:hover { transform: none !important; }
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- TOP HUD -->
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl">
+    <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <button onclick="goHome()" class="flex items-center gap-3 text-left group focus:outline-none">
+        <div class="brand-logo w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform duration-300">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v6.5L5.2 18.2A2 2 0 006.9 21h10.2a2 2 0 001.7-2.8L14 9.5V3"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">HKDSE Chemistry Master</h1>
+          <p class="text-xs font-medium leading-tight mt-0.5">
+            <span class="text-cyan-400">4 Topics</span>
+            <span class="text-slate-500">•</span>
+            <span class="text-fuchsia-400">19 Modes</span>
+            <span class="text-slate-500">•</span>
+            <span class="text-emerald-400">HKEAA-grounded</span>
+          </p>
+        </div>
+      </button>
+
+      <div class="flex flex-wrap items-center gap-2 sm:gap-3 text-sm">
+        <span id="hud-mode" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-700 text-slate-100 font-semibold"></span>
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+          <span class="text-slate-400">Score</span>
+          <span id="hud-score" class="font-mono font-bold text-cyan-400">0</span>
+        </div>
+        <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800">
+          <span id="hud-flame" class="text-slate-500">🔥</span>
+          <span id="hud-streak" class="font-mono font-bold text-amber-400">0</span>
+        </div>
+        <div id="hud-lives-wrap" class="hidden items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-950/40 border border-rose-500/30">
+          <span id="hud-lives" class="tracking-widest text-base">❤️❤️❤️</span>
+        </div>
+        <button id="btn-end-run" onclick="endSurvivalRun()" class="hidden px-3 py-1.5 rounded-lg bg-rose-950/60 hover:bg-rose-900/70 border border-rose-500/40 text-rose-200 font-semibold transition">
+          End Run
+        </button>
+        <button onclick="openRefModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-950/50 hover:bg-cyan-900/60 border border-cyan-500/30 text-cyan-200 transition">
+          <span>📖 Tables 30.5 &amp; 30.6</span>
+        </button>
+        <button onclick="openWeaknessModal()" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-950/50 hover:bg-purple-900/60 border border-purple-500/30 text-purple-200 transition">
+          <span>🔁 Weakness</span>
+          <span id="hud-weakness" class="font-mono font-bold text-purple-300 bg-purple-900/80 px-1.5 rounded">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN CONTAINER -->
+  <main class="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+
+    <!-- SCREEN 1: HOME HUB (hero only — topic hub grid is injected by topic_hub.js) -->
+    <section id="screen-home" class="space-y-6">
+      <div class="glass-card rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <!-- decorative ambient orbs -->
+        <div class="hero-orb absolute top-0 right-0 w-64 h-64 bg-cyan-500/15 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+        <div class="hero-orb-2 absolute bottom-0 left-0 w-56 h-56 bg-fuchsia-500/15 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
+        <div class="hero-orb-3 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative mb-6">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-3">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            HKEAA Syllabus Grounded • Active Recall • Spaced Repetition
+          </span>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+            Master HKDSE Chemistry
+            <span class="block text-xl sm:text-2xl text-slate-300 font-semibold mt-1.5">
+              in 4 Topics &amp; 19 Interactive Modes
+            </span>
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
+            Strict HKEAA marking scheme enforced across every mode. Missed questions automatically re-enter your spaced-repetition queue so no concept slips through the cracks.
+          </p>
+        </div>
+
+        <div class="relative grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="hero-stat rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xl">🧬</span>
+              <span class="text-[10px] text-teal-400 font-mono font-bold tracking-wider">XI(c)</span>
+            </div>
+            <div class="text-2xl font-extrabold font-mono text-teal-300 leading-none">19</div>
+            <div class="text-[11px] text-slate-400 mt-1.5">Organic Reactions</div>
+          </div>
+          <div class="hero-stat rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xl">☢️</span>
+              <span class="text-[10px] text-yellow-400 font-mono font-bold tracking-wider">LAB</span>
+            </div>
+            <div class="text-2xl font-extrabold font-mono text-yellow-300 leading-none">5</div>
+            <div class="text-[11px] text-slate-400 mt-1.5">Hazard Labels</div>
+          </div>
+          <div class="hero-stat rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xl">🎨</span>
+              <span class="text-[10px] text-amber-400 font-mono font-bold tracking-wider">SPECIES</span>
+            </div>
+            <div class="text-2xl font-extrabold font-mono text-amber-300 leading-none">31</div>
+            <div class="text-[11px] text-slate-400 mt-1.5">Ion &amp; Gas Colors</div>
+          </div>
+          <div class="hero-stat rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xl">⚡</span>
+              <span class="text-[10px] text-emerald-400 font-mono font-bold tracking-wider">REDOX</span>
+            </div>
+            <div class="text-2xl font-extrabold font-mono text-emerald-300 leading-none">18</div>
+            <div class="text-[11px] text-slate-400 mt-1.5">Half-Equations</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden legacy mode cards — kept for backwards compatibility.
+           topic_hub.js hides everything except idx 0 (the hero above),
+           then injects #topic-hub-grid and #topic-submodes-view here. -->
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="glass-card rounded-2xl p-6 border-t-4 border-t-teal-400 flex flex-col justify-between space-y-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase bg-teal-400 text-slate-950">NEW</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-teal-400">Mode 9 • Book 4B (Topic XI c)</span>
+              </div>
+              <span class="text-2xl">🧬</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-white">Organic Synthesis Lab</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Drill all 19 HKDSE organic conversions: reagents, conditions (UV light, LiAlH₄ vs NaBH₄, Al₂O₃/heat), Markovnikov's Rule, and ester/amide hydrolysis.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="startMode9('sheet')" class="px-3 py-2.5 rounded-xl bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/40 text-xs font-bold text-teal-200 transition">📜 Reaction Sheet</button>
+            <button onclick="startMode9('quiz')" class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-teal-400 text-xs font-bold text-white transition">🎯 Synthesis Quiz →</button>
+          </div>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6 border-t-4 border-t-yellow-400 flex flex-col justify-between space-y-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase bg-yellow-400 text-slate-950">NEW</span>
+                <span class="text-xs font-bold uppercase tracking-wider text-yellow-400">Mode 10 • Lab Safety</span>
+              </div>
+              <span class="text-2xl">☢️</span>
+            </div>
+            <h3 class="text-xl font-extrabold text-white">Hazard Warning &amp; Safety</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Master the 5 core hazard labels (Explosive, Oxidizing, Flammable, Toxic, Corrosive), exact chemical examples, and HKEAA safety precautions.
+            </p>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="startMode10('guide')" class="px-3 py-2.5 rounded-xl bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-500/40 text-xs font-bold text-yellow-200 transition">⚠️ Label Guide</button>
+            <button onclick="startMode10('quiz')" class="px-3 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 hover:border-yellow-400 text-xs font-bold text-white transition">🛡️ Safety Quiz →</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 border-t-4 border-t-orange-500 space-y-4">
+        <div class="space-y-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-orange-400">Mode 8 • TC Notes p. 26–39, 44</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-white">⚗️ Three Acids Lab: Conc. vs Dilute (H₂SO₄, HNO₃, HCl)</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Compare oxidizing vs typical acid behavior, evolved gases (H₂, SO₂, NO, NO₂, Cl₂), dehydrating/drying rules, and chemical tests.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button onclick="startMode8('guide')" class="px-4 py-3 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-left transition">
+            <div class="text-sm font-extrabold text-orange-300">📊 Acid Comparison Guide</div>
+            <div class="text-xs text-slate-300 mt-0.5">Dilute vs Conc. matrix + 5** exam traps</div>
+          </button>
+          <button onclick="startMode8('quiz')" class="px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-orange-400 text-left transition">
+            <div class="text-sm font-extrabold text-white">🎯 Acid Lab Quiz (14 Questions)</div>
+            <div class="text-xs text-slate-400 mt-0.5">Test observations, gases &amp; distinguishing tests</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 border-t-4 border-t-pink-500 space-y-4">
+        <div class="space-y-1.5">
+          <span class="text-xs font-bold uppercase tracking-wider text-pink-400">Mode 7 • Exam Shortcut</span>
+          <h3 class="text-xl sm:text-2xl font-extrabold text-white">🧠 Must-Memorize Visual Chains &amp; Minigames</h3>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Interactive visual chains for the 3 core sequences (Metals &amp; H₂, Strong Oxidizing Agents &amp; Halogens, Electrolysis Anions) with Blur-to-Test active recall.
+          </p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <button onclick="startMode7('sheet')" class="px-4 py-3 rounded-xl bg-pink-500/20 hover:bg-pink-500/30 border border-pink-500/40 text-left transition">
+            <div class="text-sm font-extrabold text-pink-300">📜 Visual Chains + Blur</div>
+            <div class="text-xs text-slate-300 mt-0.5">3 chains + 2 golden rules</div>
+          </button>
+          <button onclick="startMode7('ranker')" class="px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-pink-400 text-left transition">
+            <div class="text-sm font-extrabold text-white">🔢 Sequence Ranker</div>
+            <div class="text-xs text-slate-400 mt-0.5">Order 4 species Strongest → Weakest</div>
+          </button>
+          <button onclick="startMode7('blitz')" class="px-4 py-3 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700 hover:border-pink-400 text-left transition">
+            <div class="text-sm font-extrabold text-white">⚡ Rule Blitz</div>
+            <div class="text-xs text-slate-400 mt-0.5">Metals vs Gases &amp; Acid traps</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button onclick="startMode5()" class="glass-card neon-btn rounded-2xl p-6 text-left flex flex-col justify-between group border-t-4 border-t-purple-400">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-purple-400">Mode 5 • TC p.86</span>
+              <span class="text-2xl">⚔️</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-white group-hover:text-purple-300 transition">E.C.S. Power Arena</h3>
+            <p class="text-sm text-slate-300 mt-2 leading-relaxed">Compare <strong>Oxidizing Power (Left ↓)</strong> vs <strong>Reducing Power (Right ↑)</strong> and predict spontaneous reactions.</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-purple-400">
+            <span>22-Row Ladder + Duel</span><span>Enter Arena →</span>
+          </div>
+        </button>
+
+        <button onclick="startMode6()" class="glass-card neon-btn rounded-2xl p-6 text-left flex flex-col justify-between group border-t-4 border-t-sky-400">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-sky-400">Mode 6 • TC p.46–76</span>
+              <span class="text-2xl">🔋</span>
+            </div>
+            <h3 class="text-lg font-extrabold text-white group-hover:text-sky-300 transition">Electrolysis &amp; Chemical Cells</h3>
+            <p class="text-sm text-slate-300 mt-2 leading-relaxed">Preferential discharge (E.C.S., concentration effect, active anodes, Hg cathode) &amp; Galvanic vs Electrolytic cells.</p>
+          </div>
+          <div class="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-sky-400">
+            <span>Cheat Sheet + 14 Drills</span><span>Enter Lab →</span>
+          </div>
+        </button>
+      </div>
+
+      <button onclick="startMode4()" class="w-full glass-card neon-btn rounded-2xl p-6 text-left group border-t-4 border-t-amber-400">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Mode 4 • Tables 30.5 &amp; 30.6</span>
+            <h3 class="text-xl font-extrabold text-white group-hover:text-amber-300 transition">🎨 Ion, Gas &amp; Solid Color Matcher (+ ⌨️ Typing Mode)</h3>
+            <p class="text-sm text-slate-300 max-w-2xl leading-relaxed">Master all 31 exact HKEAA species colors via <strong>Match Board</strong>, <strong>MCQ Drill</strong>, or <strong>⌨️ Typing Mode</strong>.</p>
+          </div>
+          <div class="shrink-0 text-sm font-bold text-amber-400 group-hover:translate-x-1 transition">Launch Matcher →</div>
+        </div>
+      </button>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <button onclick="startMode(1)" class="glass-card neon-btn rounded-2xl p-5 text-left flex flex-col justify-between group border-t-4 border-t-cyan-400">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Mode 1</span>
+              <span class="text-2xl">🧪</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-cyan-300 transition">Color-Shift Detective</h3>
+            <p class="text-sm text-slate-300 mt-2 leading-relaxed">State exact observable color changes and identify oxidized/reduced species.</p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-cyan-400">
+            <span>10 Reactions</span><span>Play →</span>
+          </div>
+        </button>
+
+        <button onclick="startMode(2)" class="glass-card neon-btn rounded-2xl p-5 text-left flex flex-col justify-between group border-t-4 border-t-emerald-400">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Mode 2</span>
+              <span class="text-2xl">⚡</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-emerald-300 transition">Half-Equation Builder</h3>
+            <p class="text-sm text-slate-300 mt-2 leading-relaxed">Write balanced ionic half-equations with a one-tap chemistry symbol toolbar.</p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-emerald-400">
+            <span>18 Equations</span><span>Play →</span>
+          </div>
+        </button>
+
+        <button onclick="startMode(3)" class="glass-card neon-btn rounded-2xl p-5 text-left flex flex-col justify-between group border-t-4 border-t-rose-500">
+          <div>
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-bold uppercase tracking-wider text-rose-400">Mode 3</span>
+              <span class="text-2xl">💀</span>
+            </div>
+            <h3 class="text-lg font-bold text-white group-hover:text-rose-300 transition">Redox Survival (Boss Rush)</h3>
+            <p class="text-sm text-slate-300 mt-2 leading-relaxed">3 Lives. Rapid-fire O.N. changes, O.A./R.A. IDs, and 5** Acidification traps.</p>
+          </div>
+          <div class="mt-5 pt-3 border-t border-slate-800 flex items-center justify-between text-sm font-semibold text-rose-400">
+            <span>18 Questions</span><span>Play →</span>
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- SCREEN 2A: MODES 1, 2 & 3 GAMEPLAY -->
+    <section id="screen-game" class="hidden space-y-5">
+      <div class="flex items-center justify-between">
+        <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Modes</button>
+        <div class="flex items-center gap-2">
+          <span id="sr-badge" class="hidden px-2.5 py-1 rounded-full text-xs font-bold bg-purple-500/20 text-purple-300 border border-purple-500/40 animate-pulse">🔁 Spaced Repetition</span>
+          <span id="q-counter" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Q1</span>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 sm:p-7 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="space-y-1.5 flex-1">
+            <span id="q-category" class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"></span>
+            <h2 id="q-prompt" class="text-xl sm:text-2xl font-bold text-white pt-1 leading-snug"></h2>
+            <p id="q-subtext" class="text-sm text-slate-300"></p>
+          </div>
+
+          <div id="test-tube-container" class="hidden shrink-0 flex flex-col items-center bg-slate-950/70 border border-slate-800 rounded-xl px-4 py-3">
+            <svg width="56" height="96" viewBox="0 0 56 96" class="overflow-visible">
+              <ellipse id="tube-gas" cx="28" cy="12" rx="14" ry="8" fill="transparent" class="liquid-fill" />
+              <path id="tube-liquid" d="M17 42 H39 V74 A11 11 0 0 1 17 74 Z" fill="#7e22ce" class="liquid-fill" />
+              <g id="tube-bubbles" class="hidden">
+                <circle cx="24" cy="68" r="2.2" fill="#e2e8f0" class="bubble" />
+                <circle cx="31" cy="72" r="1.8" fill="#e2e8f0" class="bubble bubble-delay-1" />
+                <circle cx="27" cy="64" r="2.5" fill="#e2e8f0" class="bubble bubble-delay-2" />
+              </g>
+              <path d="M14 14 H42 M16 14 V74 A12 12 0 0 0 40 74 V14" fill="none" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" />
+            </svg>
+            <span id="tube-label" class="text-xs font-mono text-slate-300 mt-1 text-center">Initial State</span>
+          </div>
+        </div>
+
+        <div id="input-mode-1" class="hidden space-y-4">
+          <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <label for="m1-obs-input" class="text-sm font-semibold text-slate-200">1. Observable Color Change (HKEAA Wording):</label>
+              <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800 text-xs">
+                <button type="button" id="toggle-typing" onclick="setMode1InputType('typing')" class="px-2.5 py-1 rounded-md font-semibold bg-cyan-500/20 text-cyan-300">Type Answer</button>
+                <button type="button" id="toggle-chips" onclick="setMode1InputType('chips')" class="px-2.5 py-1 rounded-md font-semibold text-slate-400 hover:text-white">Quick Chips</button>
+              </div>
+            </div>
+            <input id="m1-obs-input" type="text" placeholder="e.g., Solution changes from purple to colourless" class="w-full px-4 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-cyan-400 focus:outline-none text-base text-white" />
+            <div id="m1-chip-box" class="hidden flex flex-wrap gap-1.5 pt-1"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="m1-ox-select" class="block text-sm font-semibold text-emerald-300 mb-1.5">2. Species Oxidized (Reducing Agent):</label>
+              <select id="m1-ox-select" class="w-full px-3.5 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-emerald-400 focus:outline-none text-base text-white font-mono"></select>
+            </div>
+            <div>
+              <label for="m1-red-select" class="block text-sm font-semibold text-purple-300 mb-1.5">3. Species Reduced (Oxidizing Agent):</label>
+              <select id="m1-red-select" class="w-full px-3.5 py-3 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-purple-400 focus:outline-none text-base text-white font-mono"></select>
+            </div>
+          </div>
+        </div>
+
+        <div id="input-mode-2" class="hidden space-y-3">
+          <label for="m2-eq-input" class="block text-sm font-semibold text-emerald-300">Balanced Ionic Half-Equation:</label>
+          <div id="chem-toolbar" class="flex flex-wrap gap-1.5"></div>
+          <input id="m2-eq-input" type="text" placeholder="e.g., MnO4-(aq) + 8H+(aq) + 5e- -> Mn2+(aq) + 4H2O(l)" class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-emerald-400 focus:outline-none text-base font-mono text-white" />
+        </div>
+
+        <div id="input-mode-3" class="hidden space-y-3">
+          <div id="m3-mcq-options" class="grid grid-cols-1 gap-2.5"></div>
+          <div id="m3-text-wrap" class="hidden">
+            <input id="m3-text-input" type="text" placeholder="Type exact HKEAA answer..." class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-rose-400 focus:outline-none text-base text-white font-mono" />
+          </div>
+        </div>
+
+        <div id="action-submit-wrap" class="pt-1">
+          <button onclick="submitAnswer()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-extrabold text-base neon-btn">
+            Submit Answer
+          </button>
+        </div>
+
+        <div id="feedback-box" class="hidden rounded-xl p-5 border space-y-3">
+          <div class="flex items-center gap-3">
+            <span id="fb-icon" class="text-2xl"></span>
+            <div>
+              <h4 id="fb-title" class="font-bold text-lg"></h4>
+              <p id="fb-hkeaa-alert" class="hidden text-sm font-semibold text-amber-300 mt-0.5"></p>
+            </div>
+          </div>
+          <div id="fb-details" class="text-sm sm:text-base text-slate-200 space-y-1.5"></div>
+          <div class="pt-1">
+            <button id="btn-next" onclick="nextQuestion()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-cyan-100 font-bold text-sm transition">
+              Next Challenge →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2B: MODE 4 — ION, GAS & SOLID COLOR MATCHER -->
+    <section id="screen-mode4" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Modes</button>
+        <div class="inline-flex flex-wrap rounded-xl bg-slate-900 p-1 border border-slate-800 text-sm gap-1">
+          <button id="m4-tab-board" onclick="switchMode4Sub('board')" class="px-3.5 py-1.5 rounded-lg font-bold bg-amber-400 text-slate-950 transition">🧩 Match Board</button>
+          <button id="m4-tab-drill" onclick="switchMode4Sub('drill')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">🎯 MCQ Drill</button>
+          <button id="m4-tab-typing" onclick="switchMode4Sub('typing')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">⌨️ Typing Mode</button>
+        </div>
+      </div>
+
+      <div id="m4-panel-board" class="glass-card rounded-2xl p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div class="flex flex-wrap gap-1.5" id="m4-deck-buttons"></div>
+          <div class="flex flex-wrap items-center gap-3">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-semibold text-slate-200">
+              <input id="m4-exam-toggle" type="checkbox" onchange="toggleExamMode()" class="accent-amber-400 w-4 h-4 rounded">
+              <span>Exam Mode (Hide Swatches)</span>
+            </label>
+            <button onclick="startMatchRound()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-cyan-300 border border-slate-700 transition">↻ New Round</button>
+          </div>
+        </div>
+        <div class="flex items-center justify-between text-sm text-slate-300">
+          <span>Click a species on the left, then its exact HKEAA color on the right.</span>
+          <span id="m4-board-acc" class="font-mono text-amber-300">Matched: 0/6</span>
+        </div>
+        <div id="m4-board-feedback" class="hidden rounded-xl px-4 py-3 text-sm font-medium border"></div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-cyan-400 px-1">Species (Ion / Gas / Solid)</div>
+            <div id="m4-left-col" class="space-y-2.5"></div>
+          </div>
+          <div class="space-y-2.5">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-400 px-1">Exact HKEAA Color</div>
+            <div id="m4-right-col" class="space-y-2.5"></div>
+          </div>
+        </div>
+        <div id="m4-round-complete" class="hidden rounded-xl p-4 bg-emerald-950/40 border border-emerald-500/40 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div>
+            <h4 class="font-bold text-emerald-300 text-base">🎉 Round Cleared!</h4>
+            <p id="m4-round-summary" class="text-sm text-slate-300 mt-0.5"></p>
+          </div>
+          <button onclick="startMatchRound()" class="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Next Round →</button>
+        </div>
+      </div>
+
+      <div id="m4-panel-drill" class="hidden glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="m4-drill-tag" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30"></span>
+          <span id="m4-drill-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Drill #1</span>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-6 text-center space-y-2">
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Select the exact HKEAA color of:</p>
+          <div class="flex items-center justify-center gap-3">
+            <span id="m4-drill-formula" class="text-3xl sm:text-4xl font-extrabold font-mono text-white"></span>
+            <span id="m4-drill-state" class="text-sm font-mono font-bold px-2.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700"></span>
+          </div>
+          <p id="m4-drill-name" class="text-sm text-slate-300"></p>
+        </div>
+        <div id="m4-drill-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="m4-drill-feedback" class="hidden rounded-xl p-5 border space-y-3">
+          <div class="flex items-center gap-3">
+            <span id="m4-drill-fb-icon" class="text-2xl"></span>
+            <div>
+              <h4 id="m4-drill-fb-title" class="font-bold text-base"></h4>
+              <p id="m4-drill-fb-trap" class="hidden text-sm font-semibold text-amber-300 mt-0.5"></p>
+            </div>
+          </div>
+          <div id="m4-drill-fb-details" class="text-sm sm:text-base text-slate-200 flex items-center gap-2.5"></div>
+          <div class="pt-1">
+            <button onclick="nextDrillQuestion()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-amber-100 font-bold text-sm transition">Next Species →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="m4-panel-typing" class="hidden glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex items-center justify-between gap-2">
+          <span id="m4-type-tag" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"></span>
+          <span id="m4-type-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Typing #1</span>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-6 text-center space-y-2">
+          <p class="text-xs uppercase tracking-wider text-slate-400 font-semibold">Type the exact HKEAA color of this species:</p>
+          <div class="flex items-center justify-center gap-3">
+            <span id="m4-type-formula" class="text-3xl sm:text-4xl font-extrabold font-mono text-white"></span>
+            <span id="m4-type-state" class="text-sm font-mono font-bold px-2.5 py-0.5 rounded bg-slate-800 text-cyan-300 border border-slate-700"></span>
+          </div>
+          <p id="m4-type-name" class="text-sm text-slate-300"></p>
+        </div>
+        <div class="space-y-3">
+          <input id="m4-type-input" type="text" placeholder="Type exact color (e.g. pale green, colourless, purple, silvery)..." class="w-full px-4 py-3.5 rounded-xl bg-slate-950/90 border border-slate-700 focus:border-amber-400 focus:outline-none text-base font-mono text-white" autocomplete="off" />
+          <div id="m4-type-submit-wrap">
+            <button onclick="gradeTypingAnswer()" class="px-6 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-base transition">Check Color (Enter)</button>
+          </div>
+        </div>
+        <div id="m4-type-feedback" class="hidden rounded-xl p-5 border space-y-3">
+          <div class="flex items-center gap-3">
+            <span id="m4-type-fb-icon" class="text-2xl"></span>
+            <div>
+              <h4 id="m4-type-fb-title" class="font-bold text-base"></h4>
+              <p id="m4-type-fb-trap" class="hidden text-sm font-semibold text-amber-300 mt-0.5"></p>
+            </div>
+          </div>
+          <div id="m4-type-fb-details" class="text-sm sm:text-base text-slate-200 flex items-center gap-2.5"></div>
+          <div class="pt-1">
+            <button onclick="nextTypingQuestion()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-amber-100 font-bold text-sm transition">Next Species (Enter) →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2C: MODE 5 — E.C.S. POWER ARENA -->
+    <section id="screen-mode5" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Modes</button>
+        <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800 text-sm gap-1">
+          <button id="m5-tab-duel" onclick="switchMode5Sub('duel')" class="px-3.5 py-1.5 rounded-lg font-bold bg-purple-500 text-white transition">⚔️ Strength Duel</button>
+          <button id="m5-tab-ladder" onclick="switchMode5Sub('ladder')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">🪜 E.C.S. Ladder &amp; Rules</button>
+        </div>
+      </div>
+
+      <div id="m5-panel-duel" class="glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="m5-duel-type" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-purple-500/20 text-purple-300 border border-purple-500/40"></span>
+          <div class="flex items-center gap-3">
+            <button onclick="switchMode5Sub('ladder')" class="text-xs text-cyan-400 hover:underline">Peek at E.C.S. Ladder</button>
+            <span id="m5-duel-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Duel #1</span>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-6 text-center space-y-2.5">
+          <p id="m5-duel-prompt" class="text-lg sm:text-xl font-bold text-white"></p>
+          <p id="m5-duel-hint" class="text-sm text-slate-300"></p>
+        </div>
+        <div id="m5-duel-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="m5-duel-feedback" class="hidden rounded-xl p-5 border space-y-3">
+          <div class="flex items-center gap-3">
+            <span id="m5-fb-icon" class="text-2xl"></span>
+            <h4 id="m5-fb-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="m5-fb-details" class="text-sm sm:text-base text-slate-200 space-y-1.5"></div>
+          <div class="pt-1">
+            <button onclick="nextMode5Duel()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-purple-100 font-bold text-sm transition">Next Duel →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="m5-panel-ladder" class="hidden glass-card rounded-2xl p-6 space-y-5">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-sm">
+          <div class="p-4 rounded-xl bg-cyan-950/40 border border-cyan-500/30">
+            <div class="font-bold text-cyan-300 mb-1">1. Oxidizing Power (Left) ↓</div>
+            <p class="text-slate-200">Species on the <strong>LEFT</strong> gain e⁻. Going <strong>DOWN</strong> = Stronger Oxidizing Agent.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-950/40 border border-emerald-500/30">
+            <div class="font-bold text-emerald-300 mb-1">2. Reducing Power (Right) ↑</div>
+            <p class="text-slate-200">Species on the <strong>RIGHT</strong> lose e⁻. Going <strong>UP</strong> = Stronger Reducing Agent.</p>
+          </div>
+          <div class="p-4 rounded-xl bg-purple-950/40 border border-purple-500/30">
+            <div class="font-bold text-purple-300 mb-1">3. Will They React? ↙</div>
+            <p class="text-slate-200">Spontaneous redox occurs ONLY if the <strong>O.A. (Left)</strong> is <strong>LOWER</strong> than the <strong>R.A. (Right)</strong>.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm font-mono">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-300 uppercase text-xs">
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3 text-cyan-300">Oxidizing Agent (Left) — Stronger ↓</th>
+                <th class="py-2.5 px-3 text-center">⇌</th>
+                <th class="py-2.5 px-3 text-emerald-300">Reducing Agent (Right) — Stronger ↑</th>
+              </tr>
+            </thead>
+            <tbody id="m5-ladder-body" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2D: MODE 6 — ELECTROLYSIS & CHEMICAL CELLS LAB -->
+    <section id="screen-mode6" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Modes</button>
+        <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800 text-sm gap-1">
+          <button id="m6-tab-drill" onclick="switchMode6Sub('drill')" class="px-3.5 py-1.5 rounded-lg font-bold bg-sky-500 text-slate-950 transition">🔋 Electrolysis &amp; Cell Drills</button>
+          <button id="m6-tab-guide" onclick="switchMode6Sub('guide')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">📘 3-Factor Cheat Sheet</button>
+        </div>
+      </div>
+
+      <div id="m6-panel-drill" class="glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="m6-cat" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-sky-500/20 text-sky-300 border border-sky-500/40"></span>
+          <span id="m6-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Drill #1</span>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-6 space-y-2">
+          <p id="m6-prompt" class="text-lg sm:text-xl font-bold text-white leading-snug"></p>
+          <p id="m6-sub" class="text-sm text-slate-300"></p>
+        </div>
+        <div id="m6-options" class="grid grid-cols-1 gap-3"></div>
+        <div id="m6-feedback" class="hidden rounded-xl p-5 border space-y-3">
+          <div class="flex items-center gap-3">
+            <span id="m6-fb-icon" class="text-2xl"></span>
+            <h4 id="m6-fb-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="m6-fb-details" class="text-sm sm:text-base text-slate-200 space-y-1.5"></div>
+          <div class="pt-1">
+            <button onclick="nextMode6Question()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-sky-100 font-bold text-sm transition">Next Cell Challenge →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="m6-panel-guide" class="hidden glass-card rounded-2xl p-6 space-y-5 text-sm sm:text-base">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <h4 class="font-bold text-cyan-300">Chemical Cell (Galvanic)</h4>
+            <p class="text-slate-200">• Chemical Energy → Electrical Energy (Spontaneous)</p>
+            <p class="text-slate-200">• <strong>Anode (−):</strong> Oxidation occurs (An Ox)</p>
+            <p class="text-slate-200">• <strong>Cathode (+):</strong> Reduction occurs (Red Cat)</p>
+          </div>
+          <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1.5">
+            <h4 class="font-bold text-sky-300">Electrolytic Cell (Electrolysis)</h4>
+            <p class="text-slate-200">• Electrical Energy → Chemical Energy (Non-spontaneous)</p>
+            <p class="text-slate-200">• <strong>Anode (+):</strong> Oxidation occurs (An Ox)</p>
+            <p class="text-slate-200">• <strong>Cathode (−):</strong> Reduction occurs (Red Cat)</p>
+          </div>
+        </div>
+        <div class="p-4 rounded-xl bg-sky-950/30 border border-sky-500/30 space-y-2.5">
+          <h4 class="font-bold text-sky-300">3 Factors Affecting Preferential Discharge (TC Notes p.52–54)</h4>
+          <p class="text-slate-200"><strong>1. Position in E.C.S.:</strong><br>
+            • Cathode: Lower cation discharges first (<span class="font-mono text-cyan-300">Ag⁺ &gt; Cu²⁺ &gt; H⁺ &gt; Pb²⁺ &gt; Fe²⁺ &gt; Zn²⁺ &gt; ... &gt; Na⁺ &gt; K⁺</span>).<br>
+            • Anode: Higher anion discharges first (<span class="font-mono text-emerald-300">OH⁻ &gt; I⁻ &gt; Br⁻ &gt; Cl⁻ ≫ SO₄²⁻, NO₃⁻</span>).
+          </p>
+          <p class="text-slate-200"><strong>2. Concentration Effect (Anions ONLY: Cl⁻, Br⁻, I⁻ vs OH⁻):</strong><br>
+            • Very dilute halide: <span class="font-mono">OH⁻</span> discharges → O₂(g). Concentrated halide: <span class="font-mono">Cl⁻ / Br⁻ / I⁻</span> discharges → Cl₂ / Br₂ / I₂.
+          </p>
+          <p class="text-slate-200"><strong>3. Nature of Electrodes:</strong><br>
+            • Active metal anode (Cu, Ag, Ni): Metal anode dissolves (<span class="font-mono">Cu(s) → Cu²⁺(aq) + 2e⁻</span>).<br>
+            • Mercury (Hg) cathode: <span class="font-mono">Na⁺(aq)</span> discharges preferentially to form <span class="font-mono">Na/Hg(l)</span>.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2E: MODE 7 — VISUAL MUST-MEMORIZE VAULT & SEQUENCE MINIGAMES -->
+    <section id="screen-mode7" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Modes</button>
+        <div class="inline-flex flex-wrap rounded-xl bg-slate-900 p-1 border border-slate-800 text-sm gap-1">
+          <button id="m7-tab-sheet" onclick="switchMode7Sub('sheet')" class="px-3.5 py-1.5 rounded-lg font-bold bg-pink-500 text-white transition">📜 Visual Chains</button>
+          <button id="m7-tab-ranker" onclick="switchMode7Sub('ranker')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">🔢 Sequence Ranker</button>
+          <button id="m7-tab-blitz" onclick="switchMode7Sub('blitz')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">⚡ Rule Blitz</button>
+        </div>
+      </div>
+
+      <div id="m7-panel-sheet" class="glass-card rounded-2xl p-6 sm:p-7 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
+          <div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Must-Memorize Visual Chains</h2>
+            <p class="text-sm text-slate-300 mt-0.5">Toggle <strong>Blur Mode</strong> below, then tap individual species pills to reveal and test yourself.</p>
+          </div>
+          <label class="inline-flex items-center gap-2.5 cursor-pointer select-none px-3.5 py-2 rounded-xl bg-pink-500/15 border border-pink-500/40 text-sm font-bold text-pink-200 shrink-0">
+            <input id="m7-blur-toggle" type="checkbox" onchange="toggleMemBlur()" class="accent-pink-500 w-4 h-4 rounded">
+            <span>👁️ Blur Mode (Active Recall)</span>
+          </label>
+        </div>
+
+        <div id="m7-chains-container" class="space-y-5">
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-emerald-500/35 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-extrabold text-emerald-300 text-base sm:text-lg">1. Metals &amp; Hydrogen Gas — Reducing Power</h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-emerald-950 text-emerald-300 border border-emerald-500/30">Strongest → Weakest</span>
+            </div>
+            <div id="chain-1" class="flex flex-wrap items-center gap-2"></div>
+            <p class="text-sm text-slate-300">
+              • Left of <strong class="text-amber-300">H₂(g)</strong> = reacts with dilute HCl/H₂SO₄. Right of H₂(g) (<strong>Cu, Ag</strong>) = no reaction.<br>
+              • Flip the chain for metal cation <strong>Oxidizing Power</strong> (<span class="font-mono text-cyan-300">Ag⁺ &gt; Cu²⁺ &gt; H⁺ &gt; Pb²⁺ &gt; Fe²⁺ &gt; Zn²⁺...</span>).
+            </p>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-cyan-500/35 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-extrabold text-cyan-300 text-base sm:text-lg">2. Strong Oxidizing Agents &amp; Halogens — Oxidizing Power</h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-cyan-950 text-cyan-300 border border-cyan-500/30">Strongest → Weakest</span>
+            </div>
+            <div id="chain-2" class="flex flex-wrap items-center gap-2"></div>
+            <p class="text-sm text-slate-300">
+              • <strong>Acidification Sandwich:</strong> <span class="font-mono text-purple-300">MnO₄⁻/H⁺</span> &gt; <span class="font-mono text-lime-300">Cl₂</span> &gt; <span class="font-mono text-orange-300">Cr₂O₇²⁻/H⁺</span> (MnO₄⁻ oxidizes Cl⁻; Cr₂O₇²⁻ cannot).<br>
+              • Flip the chain for conjugate <strong>Reducing Power</strong> (<span class="font-mono text-emerald-300">H₂ &gt; SO₂ &gt; Cu &gt; OH⁻ &gt; I⁻ &gt; Fe²⁺ &gt; Ag &gt; Br⁻ &gt; Cr³⁺ &gt; Cl⁻</span>).
+            </p>
+          </div>
+
+          <div class="p-4 sm:p-5 rounded-2xl bg-slate-900/90 border border-purple-500/35 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-extrabold text-purple-300 text-base sm:text-lg">3. Electrolysis Anions — Reducing Power (Anode Priority)</h3>
+              <span class="text-xs font-mono px-2.5 py-1 rounded-lg bg-purple-950 text-purple-300 border border-purple-500/30">Strongest → Weakest</span>
+            </div>
+            <div id="chain-3" class="flex flex-wrap items-center gap-2"></div>
+            <p class="text-sm text-slate-300">
+              • In dilute solutions, <strong class="text-emerald-300">OH⁻(aq)</strong> discharges first → O₂(g). Concentrated halides override OH⁻. <strong class="text-rose-300">SO₄²⁻ &amp; NO₃⁻</strong> never discharge.
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5 text-sm">
+          <div class="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30">
+            <div class="font-bold text-amber-300 mb-1">Rule 1: Match the Role First</div>
+            <p class="text-slate-200">Never compare a metal directly with Cl₂ or O₂. Compare <strong>O.A. vs O.A.</strong> (Chain 2) or <strong>R.A. vs R.A.</strong> (Chain 1 / flipped Chain 2).</p>
+          </div>
+          <div class="p-4 rounded-xl bg-pink-500/10 border border-pink-500/30">
+            <div class="font-bold text-pink-300 mb-1">Rule 2: "Stronger O.A. Wins" Feasibility</div>
+            <p class="text-slate-200">An <strong>Oxidizing Agent</strong> reacts with a <strong>Reducing Agent</strong> ONLY if the O.A. is to the <strong>LEFT</strong> of the R.A.'s partner on Chain 2.</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-3 pt-1">
+          <button onclick="switchMode7Sub('ranker')" class="px-5 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-bold text-sm transition">Play Sequence Ranker →</button>
+          <button onclick="switchMode7Sub('blitz')" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-pink-300 border border-pink-500/40 font-bold text-sm transition">Play Rule Blitz →</button>
+        </div>
+      </div>
+
+      <div id="m7-panel-ranker" class="hidden glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="m7-rank-cat" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-pink-500/20 text-pink-300 border border-pink-500/40"></span>
+          <div class="flex items-center gap-3">
+            <button onclick="switchMode7Sub('sheet')" class="text-xs text-cyan-400 hover:underline">Peek at Sheet</button>
+            <span id="m7-rank-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Round #1</span>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-5 text-center space-y-1.5">
+          <p id="m7-rank-prompt" class="text-lg sm:text-xl font-bold text-white"></p>
+          <p class="text-sm text-slate-300">Tap the 4 species below from <strong>1st (Strongest)</strong> to <strong>4th (Weakest)</strong>.</p>
+        </div>
+        <div id="m7-rank-slots" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        <div id="m7-rank-pool" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1"></div>
+        <div id="m7-rank-actions" class="flex flex-wrap gap-2.5">
+          <button onclick="gradeRankRound()" class="px-5 py-2.5 rounded-xl bg-pink-500 hover:bg-pink-400 text-white font-extrabold text-sm transition">Check Order</button>
+          <button onclick="clearRankSlots()" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">Reset Slots</button>
+        </div>
+        <div id="m7-rank-feedback" class="hidden rounded-xl p-5 border space-y-2.5">
+          <div class="flex items-center gap-3">
+            <span id="m7-rank-fb-icon" class="text-2xl"></span>
+            <h4 id="m7-rank-fb-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="m7-rank-fb-details" class="text-sm sm:text-base text-slate-200 space-y-1"></div>
+          <div class="pt-1">
+            <button onclick="nextRankRound()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-pink-100 font-bold text-sm transition">Next Sequence →</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="m7-panel-blitz" class="hidden glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="m7-blitz-cat" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-pink-500/20 text-pink-300 border border-pink-500/40"></span>
+          <div class="flex items-center gap-3">
+            <button onclick="switchMode7Sub('sheet')" class="text-xs text-cyan-400 hover:underline">Peek at Sheet</button>
+            <span id="m7-blitz-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Blitz #1</span>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-6 space-y-2">
+          <p id="m7-blitz-prompt" class="text-lg sm:text-xl font-bold text-white leading-snug"></p>
+          <p id="m7-blitz-sub" class="text-sm text-slate-300"></p>
+        </div>
+        <div id="m7-blitz-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="m7-blitz-feedback" class="hidden rounded-xl p-5 border space-y-2.5">
+          <div class="flex items-center gap-3">
+            <span id="m7-blitz-fb-icon" class="text-2xl"></span>
+            <h4 id="m7-blitz-fb-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="m7-blitz-fb-details" class="text-sm sm:text-base text-slate-200 space-y-1"></div>
+          <div class="pt-1">
+            <button onclick="nextBlitzQuestion()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-pink-100 font-bold text-sm transition">Next Blitz →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2F: MODE 8 — THREE ACIDS LAB -->
+    <section id="screen-mode8" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Modes</button>
+        <div class="inline-flex flex-wrap rounded-xl bg-slate-900 p-1 border border-slate-800 text-sm gap-1">
+          <button id="m8-tab-guide" onclick="switchMode8Sub('guide')" class="px-3.5 py-1.5 rounded-lg font-bold bg-orange-500 text-slate-950 transition">📊 Acid Comparison Guide</button>
+          <button id="m8-tab-quiz" onclick="switchMode8Sub('quiz')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">🎯 Acid Lab Quiz</button>
+        </div>
+      </div>
+
+      <div id="m8-panel-guide" class="glass-card rounded-2xl p-6 sm:p-7 space-y-6">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40">TC Notes p. 26–39, 44 • 懶人包 p. 9–10</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-2">Sulphuric, Nitric &amp; Hydrochloric Acids (Dilute vs Conc.)</h2>
+          <p class="text-sm text-slate-300 mt-1">Only <strong>Conc. H₂SO₄(l)</strong>, <strong>Dilute HNO₃(aq)</strong>, and <strong>Conc. HNO₃(aq)</strong> behave as oxidizing acids.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-300 uppercase text-xs bg-slate-950/60">
+                <th class="py-3 px-3">Acid &amp; Conc.</th>
+                <th class="py-3 px-3">Role / Properties</th>
+                <th class="py-3 px-3">Reaction with Metals</th>
+                <th class="py-3 px-3">Special Reactions &amp; Traps</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800/80 text-slate-200">
+              <tr class="hover:bg-slate-900/40">
+                <td class="py-3.5 px-3 font-bold text-amber-300">Dilute H₂SO₄(aq)<br><span class="text-xs font-mono text-slate-400">(~2 M)</span></td>
+                <td class="py-3.5 px-3">Typical acid ONLY (SO₄²⁻ does NOT react)</td>
+                <td class="py-3.5 px-3">• Zn, Fe: H₂(g) + pale green Fe²⁺<br>• <strong>Cu(s): NO REACTION</strong></td>
+                <td class="py-3.5 px-3">• CaCO₃: stops quickly (insoluble CaSO₄)<br>• Safe to acidify KMnO₄ &amp; K₂Cr₂O₇</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="py-3.5 px-3 font-bold text-orange-300">Conc. H₂SO₄(l)<br><span class="text-xs font-mono text-slate-400">(~18 M)</span></td>
+                <td class="py-3.5 px-3"><strong>Oxidizing</strong> + <strong>Dehydrating</strong> + <strong>Drying</strong></td>
+                <td class="py-3.5 px-3">• Hot + Cu: blue Cu²⁺ + <strong>colourless pungent SO₂(g)</strong><br>• Fe → yellow Fe³⁺</td>
+                <td class="py-3.5 px-3">• Oxidizes C, S → SO₂(g)<br>• Dehydrates sugar → black C<br>• Dries acidic/neutral gases (NOT NH₃)</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="py-3.5 px-3 font-bold text-cyan-300">Very Dilute HNO₃<br><span class="text-xs font-mono text-slate-400">(~0.2 M)</span></td>
+                <td class="py-3.5 px-3">Typical acid ONLY</td>
+                <td class="py-3.5 px-3">• Mg → <strong>colourless H₂(g)</strong><br>• <strong>Cu(s): NO REACTION</strong></td>
+                <td class="py-3.5 px-3">• Behaves like dilute HCl(aq)</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="py-3.5 px-3 font-bold text-sky-300">Dilute HNO₃(aq)<br><span class="text-xs font-mono text-slate-400">(~2 M)</span></td>
+                <td class="py-3.5 px-3"><strong>Oxidizing acid</strong> (NO₃⁻ → NO)</td>
+                <td class="py-3.5 px-3">• Metals (incl. Cu): <strong>colourless NO(g)</strong> → turns <strong>brown NO₂</strong> in air<br>• Fe → yellow Fe³⁺</td>
+                <td class="py-3.5 px-3">• Cannot acidify KMnO₄ or K₂Cr₂O₇</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="py-3.5 px-3 font-bold text-rose-300">Conc. HNO₃(aq)<br><span class="text-xs font-mono text-slate-400">(~16 M)</span></td>
+                <td class="py-3.5 px-3"><strong>Strong oxidizing acid</strong> (NO₃⁻ → NO₂)</td>
+                <td class="py-3.5 px-3">• Metals (incl. Cu): directly <strong>brown pungent NO₂(g)</strong><br>• Fe → yellow Fe³⁺</td>
+                <td class="py-3.5 px-3">• Oxidizes C, S → brown NO₂(g)<br>• Decomposes in sunlight → stored in brown bottle</td>
+              </tr>
+              <tr class="hover:bg-slate-900/40">
+                <td class="py-3.5 px-3 font-bold text-emerald-300">Dilute &amp; Conc. HCl</td>
+                <td class="py-3.5 px-3">Typical acid ONLY (NEVER oxidizing)</td>
+                <td class="py-3.5 px-3">• Zn, Fe → H₂(g) + pale green Fe²⁺<br>• <strong>Cu(s): NO REACTION</strong></td>
+                <td class="py-3.5 px-3">• Conc. HCl + KMnO₄ / hot MnO₂ → <strong>Cl₂(g)</strong><br>• Can acidify K₂Cr₂O₇, NOT KMnO₄</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <button onclick="switchMode8Sub('quiz')" class="px-6 py-3 rounded-xl bg-orange-500 hover:bg-orange-400 text-slate-950 font-extrabold text-sm transition">Test Yourself with the Acid Lab Quiz →</button>
+      </div>
+
+      <div id="m8-panel-quiz" class="hidden glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="m8-cat" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-orange-500/20 text-orange-300 border border-orange-500/40"></span>
+          <div class="flex items-center gap-3">
+            <button onclick="switchMode8Sub('guide')" class="text-xs text-cyan-400 hover:underline">Peek at Acid Table</button>
+            <span id="m8-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Question #1</span>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-6 space-y-2">
+          <p id="m8-prompt" class="text-lg sm:text-xl font-bold text-white leading-snug"></p>
+          <p id="m8-sub" class="text-sm text-slate-300"></p>
+        </div>
+        <div id="m8-options" class="grid grid-cols-1 gap-3"></div>
+        <div id="m8-feedback" class="hidden rounded-xl p-5 border space-y-3">
+          <div class="flex items-center gap-3">
+            <span id="m8-fb-icon" class="text-2xl"></span>
+            <h4 id="m8-fb-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="m8-fb-details" class="text-sm sm:text-base text-slate-200 space-y-1.5"></div>
+          <div class="pt-1">
+            <button onclick="nextMode8Question()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-orange-100 font-bold text-sm transition">Next Acid Question →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2G: MODE 9 — ORGANIC SYNTHESIS LAB (BOOK 4B TOPIC XI c) -->
+    <section id="screen-mode9" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Modes</button>
+        <div class="inline-flex flex-wrap rounded-xl bg-slate-900 p-1 border border-slate-800 text-sm gap-1">
+          <button id="m9-tab-sheet" onclick="switchMode9Sub('sheet')" class="px-3.5 py-1.5 rounded-lg font-bold bg-teal-400 text-slate-950 transition">📜 Organic Reaction Sheet</button>
+          <button id="m9-tab-quiz" onclick="switchMode9Sub('quiz')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">🎯 Synthesis Quiz</button>
+        </div>
+      </div>
+
+      <div id="m9-panel-sheet" class="glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-teal-500/20 text-teal-300 border border-teal-500/40">Book 4B • Topic XI(c) • 2021 HKDSE &amp; Thereafter</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-2">Organic Chemistry Master Reaction Sheet</h2>
+          <p class="text-sm text-slate-300 mt-1">All 19 syllabus-required organic conversions, exact reagents, conditions, and exam remarks.</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-300 uppercase text-xs bg-slate-950/60">
+                <th class="py-3 px-3">Conversion</th>
+                <th class="py-3 px-3">Reagents &amp; Conditions</th>
+                <th class="py-3 px-3">Exam Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="m9-sheet-body" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+        <button onclick="switchMode9Sub('quiz')" class="px-6 py-3 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 font-extrabold text-sm transition">Launch Organic Synthesis Quiz →</button>
+      </div>
+
+      <div id="m9-panel-quiz" class="hidden glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="m9-cat" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-teal-500/20 text-teal-300 border border-teal-500/40"></span>
+          <div class="flex items-center gap-3">
+            <button onclick="switchMode9Sub('sheet')" class="text-xs text-cyan-400 hover:underline">Peek at Sheet</button>
+            <span id="m9-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Quiz #1</span>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-6 space-y-2">
+          <p id="m9-prompt" class="text-lg sm:text-xl font-bold text-white leading-snug"></p>
+          <p id="m9-sub" class="text-sm text-slate-300"></p>
+        </div>
+        <div id="m9-options" class="grid grid-cols-1 gap-3"></div>
+        <div id="m9-feedback" class="hidden rounded-xl p-5 border space-y-3">
+          <div class="flex items-center gap-3">
+            <span id="m9-fb-icon" class="text-2xl"></span>
+            <h4 id="m9-fb-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="m9-fb-details" class="text-sm sm:text-base text-slate-200 space-y-1.5"></div>
+          <div class="pt-1">
+            <button onclick="nextMode9Question()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-teal-100 font-bold text-sm transition">Next Organic Reaction →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2H: MODE 10 — HAZARD WARNING & LAB SAFETY -->
+    <section id="screen-mode10" class="hidden space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Modes</button>
+        <div class="inline-flex flex-wrap rounded-xl bg-slate-900 p-1 border border-slate-800 text-sm gap-1">
+          <button id="m10-tab-guide" onclick="switchMode10Sub('guide')" class="px-3.5 py-1.5 rounded-lg font-bold bg-yellow-400 text-slate-950 transition">⚠️ Hazard Label Guide</button>
+          <button id="m10-tab-quiz" onclick="switchMode10Sub('quiz')" class="px-3.5 py-1.5 rounded-lg font-bold text-slate-400 hover:text-white transition">🛡️ Safety &amp; Label Quiz</button>
+        </div>
+      </div>
+
+      <div id="m10-panel-guide" class="glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/40">Hazard Warning Labels • HKDSE Lab Safety</span>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-2">5 Core Hazard Warning Labels &amp; Precautions</h2>
+          <p class="text-sm text-slate-300 mt-1">Memorize which chemicals carry each label and the exact HKEAA safety precautions.</p>
+        </div>
+        <div id="m10-guide-cards" class="grid grid-cols-1 gap-4"></div>
+        <button onclick="switchMode10Sub('quiz')" class="px-6 py-3 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-slate-950 font-extrabold text-sm transition">Launch Hazard &amp; Safety Quiz →</button>
+      </div>
+
+      <div id="m10-panel-quiz" class="hidden glass-card rounded-2xl p-6 sm:p-7 space-y-5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span id="m10-cat" class="text-xs font-bold uppercase px-2.5 py-1 rounded bg-yellow-500/20 text-yellow-300 border border-yellow-500/40"></span>
+          <div class="flex items-center gap-3">
+            <button onclick="switchMode10Sub('guide')" class="text-xs text-cyan-400 hover:underline">Peek at Guide</button>
+            <span id="m10-count" class="text-xs font-mono text-slate-300 bg-slate-900 px-2.5 py-1 rounded-lg border border-slate-800">Safety #1</span>
+          </div>
+        </div>
+        <div class="rounded-2xl bg-slate-950/70 border border-slate-800 p-6 space-y-2">
+          <p id="m10-prompt" class="text-lg sm:text-xl font-bold text-white leading-snug"></p>
+          <p id="m10-sub" class="text-sm text-slate-300"></p>
+        </div>
+        <div id="m10-options" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+        <div id="m10-feedback" class="hidden rounded-xl p-5 border space-y-3">
+          <div class="flex items-center gap-3">
+            <span id="m10-fb-icon" class="text-2xl"></span>
+            <h4 id="m10-fb-title" class="font-bold text-base"></h4>
+          </div>
+          <div id="m10-fb-details" class="text-sm sm:text-base text-slate-200 space-y-1.5"></div>
+          <div class="pt-1">
+            <button onclick="nextMode10Question()" class="px-6 py-2.5 rounded-xl bg-white text-slate-950 hover:bg-yellow-100 font-bold text-sm transition">Next Safety Question →</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: SURVIVAL WEAKNESS SUMMARY -->
+    <section id="screen-summary" class="hidden space-y-6">
+      <div class="glass-card rounded-2xl p-6 sm:p-8 text-center space-y-3">
+        <div id="summary-emoji" class="text-5xl">🏆</div>
+        <h2 id="summary-title" class="text-2xl sm:text-3xl font-extrabold text-white">Redox Survival Complete</h2>
+        <p id="summary-stats" class="text-sm text-slate-300"></p>
+        <div class="flex flex-wrap justify-center gap-3 pt-3">
+          <button id="btn-retry-missed" onclick="retryMissedSurvival()" class="hidden px-5 py-2.5 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm neon-btn">🔁 Retry Missed Questions</button>
+          <button onclick="startMode(3)" class="px-5 py-2.5 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white font-bold text-sm neon-btn">Play Boss Rush Again</button>
+          <button onclick="goHome()" class="px-5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">Back to Modes</button>
+        </div>
+      </div>
+
+      <div class="glass-card rounded-2xl p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-lg font-bold text-white">📋 Weakness Summary Table</h3>
+          <span id="summary-missed-count" class="text-xs font-mono px-2.5 py-1 rounded bg-rose-500/20 text-rose-300 border border-rose-500/30"></span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-300 uppercase text-xs">
+                <th class="py-2.5 px-3">Question</th>
+                <th class="py-2.5 px-3">Your Answer</th>
+                <th class="py-2.5 px-3">Exact HKEAA Model Answer</th>
+              </tr>
+            </thead>
+            <tbody id="summary-table-body" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- WEAKNESS BANK MODAL -->
+  <div id="weakness-modal" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-2xl w-full max-h-[80vh] flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex items-center justify-between">
+        <div>
+          <h3 class="font-bold text-white text-lg">🔁 Spaced Repetition Weakness Bank</h3>
+          <p class="text-xs text-slate-300">Missed questions automatically reappear after 2–3 challenges.</p>
+        </div>
+        <button onclick="closeWeaknessModal()" class="text-slate-400 hover:text-white text-2xl font-bold px-2">&times;</button>
+      </div>
+      <div id="weakness-modal-body" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 text-sm"></div>
+      <div class="p-4 border-t border-slate-800 flex justify-end">
+        <button onclick="closeWeaknessModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- REFERENCE TABLE (30.5 & 30.6) MODAL -->
+  <div id="ref-modal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-4xl w-full max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h3 class="font-bold text-white text-lg">📖 Textbook Reference: Tables 30.5 &amp; 30.6</h3>
+          <p class="text-xs text-slate-300">Exact species, HKEAA colors, and half-equations from your uploaded source.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800 text-xs">
+            <button id="ref-tab-305" onclick="renderRefTable('30.5')" class="px-3 py-1.5 rounded-md font-bold bg-cyan-500/20 text-cyan-300">Table 30.5 (O.A.)</button>
+            <button id="ref-tab-306" onclick="renderRefTable('30.6')" class="px-3 py-1.5 rounded-md font-bold text-slate-400 hover:text-white">Table 30.6 (R.A.)</button>
+          </div>
+          <button onclick="closeRefModal()" class="text-slate-400 hover:text-white text-2xl font-bold px-2 leading-none">&times;</button>
+        </div>
+      </div>
+      <div class="p-4 sm:p-5 overflow-y-auto">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-sm">
+            <thead>
+              <tr class="border-b border-slate-800 text-slate-300 uppercase text-xs">
+                <th class="py-2.5 px-3">Agent</th>
+                <th class="py-2.5 px-3">Conversion &amp; Exact Color</th>
+                <th class="py-2.5 px-3">Half-Equation</th>
+              </tr>
+            </thead>
+            <tbody id="ref-table-body" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="p-3.5 border-t border-slate-800 flex justify-end">
+        <button onclick="closeRefModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-sm font-semibold">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script src="organic_hazard.js"></script>
+  <script src="metals_lab.js"></script>
+  <script src="acids_lab.js"></script>
+  <script src="topic_hub.js"></script>
+  <script src="animations.js"></script>
+  <script src="enhancements.js"></script>
+  <script src="accounts_review.js"></script>
+  <script src="playground_theme.js"></script>
+  <script src="natural_copy.js"></script>
+
+</body>
+</html>
