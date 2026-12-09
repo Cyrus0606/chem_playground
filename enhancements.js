@@ -178,7 +178,7 @@
 
   function scanHosts() {
     /* known containers first */
-    ['topic-hub-grid','topic-submodes-view','topic-hub','submodes-grid','topic-grid']
+    ['topic-hub-grid','topic-hub','submodes-grid','topic-grid']
       .forEach(function (id) {
         var h = document.getElementById(id);
         if (h) sortHost(h);
