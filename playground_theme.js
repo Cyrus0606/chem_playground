@@ -1,6 +1,6 @@
 // =========================================================================
 // playground_theme.js — ChemistryPlayground (Light & Dark Tactile STEM UI)
-// Clean Light/Dark theme switcher + global HKEAA text scrubber (load LAST)
+// Complete drop-in file: Responsive Navbar + Theme Switcher + No Pill Clutter
 // =========================================================================
 (function () {
   'use strict';
@@ -14,15 +14,12 @@
     if (saved === 'dark' || saved === 'light') currentTheme = saved;
   } catch (e) {}
 
-  document.title = 'ChemistryPlayground — Learn Chemistry by Doing';
+  document.title = 'ChemistryPlayground — Practice Chemistry Step by Step';
 
   // =======================================================================
   // 1. DUAL LIGHT & DARK TACTILE STYLESHEET
   // =======================================================================
   const CSS = `
-    /* ---------------------------------------------------------------------
-       SHARED TACTILE GEOMETRY (Applies to both Light & Dark)
-       --------------------------------------------------------------------- */
     html { font-size: 16px !important; }
     body { background-image: none !important; transition: background-color 0.2s ease, color 0.2s ease; }
 
@@ -77,9 +74,7 @@
     button.bg-pink-500, button.bg-fuchsia-500, button.bg-rose-500, button.bg-rose-600,
     button.bg-cyan-600, button.bg-emerald-500 { color: #ffffff !important; }
 
-    /* ---------------------------------------------------------------------
-       LIGHT THEME (html.pg-light)
-       --------------------------------------------------------------------- */
+    /* LIGHT THEME */
     html.pg-light, html.pg-light body { background-color: #f7f8fa !important; color: #111827 !important; }
 
     html.pg-light header {
@@ -128,7 +123,6 @@
     html.pg-light .chem-load-bar { background: #e5e7eb !important; }
     html.pg-light .chem-load-bar-fill { background: #10b981 !important; }
 
-    /* Light-mode overrides for inner screens & modals */
     html.pg-light .bg-slate-950, html.pg-light .bg-slate-950\\/70, html.pg-light .bg-slate-950\\/80, html.pg-light .bg-slate-950\\/90, html.pg-light .bg-slate-950\\/60 { background-color: #f8fafc !important; }
     html.pg-light .bg-slate-900, html.pg-light .bg-slate-900\\/90, html.pg-light .bg-slate-900\\/70, html.pg-light .bg-slate-900\\/60, html.pg-light .bg-slate-900\\/50, html.pg-light .bg-slate-900\\/40 { background-color: #ffffff !important; }
     html.pg-light .bg-slate-800, html.pg-light .bg-slate-800\\/80 { background-color: #f1f5f9 !important; }
@@ -181,9 +175,7 @@
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
     }
 
-    /* ---------------------------------------------------------------------
-       DARK THEME (html.pg-dark — Tactile Dark Slate, Zero AI Neon Glow)
-       --------------------------------------------------------------------- */
+    /* DARK THEME */
     html.pg-dark, html.pg-dark body { background-color: #0b1120 !important; color: #f8fafc !important; }
 
     html.pg-dark header {
@@ -291,11 +283,11 @@
     if (currentTheme === 'light') {
       btn.innerHTML = '🌙';
       btn.title = 'Switch to Dark Mode';
-      btn.className = 'w-11 h-11 rounded-full flex items-center justify-center border-2 border-slate-200 bg-white hover:border-slate-300 text-lg transition';
+      btn.className = 'w-10 h-10 rounded-full flex items-center justify-center border-2 border-slate-200 bg-white hover:border-slate-300 text-base transition shrink-0';
     } else {
       btn.innerHTML = '☀️';
       btn.title = 'Switch to Light Mode';
-      btn.className = 'w-11 h-11 rounded-full flex items-center justify-center border-2 border-slate-700 bg-slate-800 hover:border-slate-500 text-lg transition';
+      btn.className = 'w-10 h-10 rounded-full flex items-center justify-center border-2 border-slate-700 bg-slate-800 hover:border-slate-500 text-base transition shrink-0';
     }
   }
 
@@ -319,7 +311,7 @@
   }
 
   // =======================================================================
-  // 4. ROBLOX-STYLE SINGLE-ROW NAVBAR (Left Nav Tabs + Right Utility Cluster)
+  // 4. RESPONSIVE NAVBAR (Prevents Button Overlap Across All Screen Widths)
   // =======================================================================
   function buildPlaygroundNavbar() {
     const header = document.querySelector('header');
@@ -328,27 +320,27 @@
 
     const wrap = header.firstElementChild;
     if (wrap) {
-      wrap.className = 'max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3';
+      wrap.className = 'max-w-7xl mx-auto px-4 sm:px-6 min-h-[64px] py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2';
     }
 
     const brandBtn = header.querySelector('button');
     const oldHudRight = brandBtn?.nextElementSibling;
 
-    // 1. LEFT ZONE: Brand Logo + Inline Roblox-Style Primary Tabs
+    // 1. LEFT ZONE: Brand Logo + Primary Navigation Tabs
     if (brandBtn && !document.getElementById('pg-left-cluster')) {
       const leftCluster = document.createElement('div');
       leftCluster.id = 'pg-left-cluster';
-      leftCluster.className = 'flex items-center gap-6 lg:gap-8 min-w-0';
+      leftCluster.className = 'flex items-center gap-3 lg:gap-5 flex-wrap min-w-0';
 
       brandBtn.className = 'flex items-center gap-2.5 shrink-0 focus:outline-none';
       brandBtn.innerHTML = `
-        <div class="w-9 h-9 rounded-xl bg-[#10b981] border-2 border-[#059669] flex items-center justify-center text-white shadow-sm">
+        <div class="w-9 h-9 rounded-xl bg-[#10b981] border-2 border-[#059669] flex items-center justify-center text-white shadow-sm shrink-0">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v5.5L5.2 17.8A2 2 0 006.9 21h10.2a2 2 0 001.7-3.2L14 8.5V3"/>
             <path stroke-linecap="round" d="M7.5 15h9"/>
           </svg>
         </div>
-        <span class="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+        <span class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
           Chemistry<span class="text-[#10b981]">Playground</span>
         </span>
       `;
@@ -358,29 +350,29 @@
 
       const nav = document.createElement('nav');
       nav.id = 'pg-nav-links';
-      nav.className = 'hidden md:flex items-center gap-1 lg:gap-2 text-sm font-bold';
+      nav.className = 'flex items-center gap-1 text-xs sm:text-sm font-bold flex-wrap';
       nav.innerHTML = `
         <button type="button" onclick="resetToAllTopics()"
-          class="px-3.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#10b981] transition">
+          class="hidden xl:inline-flex px-3 py-1.5 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#10b981] transition whitespace-nowrap">
           Explore
         </button>
         <button type="button" onclick="pgScrollToTopics()"
-          class="px-3.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#10b981] transition">
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#10b981] transition whitespace-nowrap">
           Topics
         </button>
         <button type="button" onclick="openRefModal()"
-          class="px-3.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#10b981] transition">
+          class="px-2.5 sm:px-3 py-1.5 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-[#10b981] transition whitespace-nowrap">
           Tables
         </button>
         <button id="hud-err-btn" type="button" onclick="openReviewSection('errors')"
-          class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-rose-500/10 hover:text-rose-500 transition">
+          class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-rose-500/10 hover:text-rose-500 transition whitespace-nowrap">
           <span>Errors</span>
-          <span id="hud-err-count" class="font-mono text-xs font-extrabold text-rose-500 bg-rose-500/15 px-2 py-0.5 rounded-full">${errCount}</span>
+          <span id="hud-err-count" class="font-mono text-xs font-extrabold text-rose-500 bg-rose-500/15 px-1.5 py-0.5 rounded-full">${errCount}</span>
         </button>
         <button id="hud-bm-btn" type="button" onclick="openReviewSection('bookmarks')"
-          class="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-amber-500/10 hover:text-amber-500 transition">
+          class="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-amber-500/10 hover:text-amber-500 transition whitespace-nowrap">
           <span>Saved</span>
-          <span id="hud-bm-count" class="font-mono text-xs font-extrabold text-amber-500 bg-amber-500/15 px-2 py-0.5 rounded-full">${bmCount}</span>
+          <span id="hud-bm-count" class="font-mono text-xs font-extrabold text-amber-500 bg-amber-500/15 px-1.5 py-0.5 rounded-full">${bmCount}</span>
         </button>
       `;
 
@@ -389,18 +381,18 @@
       leftCluster.appendChild(nav);
     }
 
-    // 2. RIGHT ZONE: Compact Score/Streak Pill + Star Q + Theme Toggle + Account Pill
+    // 2. RIGHT ZONE: Compact Telemetry + Star Q + Theme Toggle + Account Pill
     if (oldHudRight) {
-      oldHudRight.className = 'flex items-center gap-2 sm:gap-2.5 shrink-0';
+      oldHudRight.className = 'flex items-center gap-2 flex-wrap ml-auto';
 
-      // Hide redundant buttons (Tables, Weakness, and duplicate Errors/Saved pills now in Left Nav)
       const refBtn = oldHudRight.querySelector('button[onclick="openRefModal()"]');
       if (refBtn) refBtn.style.display = 'none';
       const weakBtn = oldHudRight.querySelector('button[onclick="openWeaknessModal()"]');
       if (weakBtn) weakBtn.style.display = 'none';
+      const modeBadge = document.getElementById('hud-mode');
+      if (modeBadge) modeBadge.style.display = 'none';
       oldHudRight.querySelectorAll('#hud-err-btn, #hud-bm-btn').forEach(el => el.remove());
 
-      // Combine Score & Streak boxes into one clean Roblox-style currency/stat pill
       const scoreEl = document.getElementById('hud-score');
       const streakEl = document.getElementById('hud-streak');
       const scoreBox = scoreEl?.parentElement;
@@ -408,10 +400,11 @@
       if (scoreBox && streakBox && !document.getElementById('pg-stat-pill')) {
         const statPill = document.createElement('div');
         statPill.id = 'pg-stat-pill';
-        statPill.className = 'hidden sm:flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 text-xs font-extrabold';
+        statPill.className = 'hidden md:flex items-center gap-2 px-3 py-1.5 rounded-full border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/90 text-xs font-extrabold whitespace-nowrap';
         statPill.appendChild(scoreEl);
+
         const ptsTxt = document.createElement('span');
-        ptsTxt.className = 'text-slate-400 -ml-1.5';
+        ptsTxt.className = 'text-slate-400 -ml-1';
         ptsTxt.textContent = 'pts';
         statPill.appendChild(ptsTxt);
 
@@ -429,7 +422,6 @@
         streakBox.style.display = 'none';
       }
 
-      // Theme Toggle Circle Button
       const accBtn = document.getElementById('hud-acc-btn');
       if (accBtn && !document.getElementById('pg-theme-toggle')) {
         const themeBtn = document.createElement('button');
@@ -440,22 +432,21 @@
         updateThemeToggleBtn();
       }
 
-      // User Account / Login Pill with Avatar Initial
       if (accBtn) {
         const rawLbl = document.getElementById('hud-acc-label')?.textContent || 'Log in';
         const displayLbl = rawLbl === 'Login' ? 'Log in' : rawLbl;
         const initial = displayLbl.charAt(0).toUpperCase();
-        accBtn.className = 'pg-solid flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full bg-[#10b981] hover:bg-[#059669] text-white text-sm font-extrabold shadow-sm transition';
+        accBtn.className = 'pg-solid flex items-center gap-2 pl-2 pr-4 py-1.5 rounded-full bg-[#10b981] hover:bg-[#059669] text-white text-xs sm:text-sm font-extrabold shadow-sm transition shrink-0 whitespace-nowrap';
         accBtn.innerHTML = `
-          <span class="w-7 h-7 rounded-full bg-white/20 flex items-center justify-center text-xs font-black">${initial}</span>
+          <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-white/20 flex items-center justify-center text-xs font-black">${initial}</span>
           <span id="hud-acc-label">${displayLbl}</span>
         `;
       }
     }
   }
-  
+
   // =======================================================================
-  // 5. INTERACTIVE HERO WITH LIVE MINI-LAB PREVIEW
+  // 5. INTERACTIVE HERO WITH LIVE MINI-LAB PREVIEW (No Pill Clutter)
   // =======================================================================
   const MINI_PREVIEW_SAMPLES = [
     {
@@ -528,7 +519,7 @@
       res.classList.remove('hidden');
       res.innerHTML = `
         <span class="${idx === s.ans ? 'text-emerald-500' : 'text-rose-500'}">
-          ${idx === s.ans ? 'Spot on! Ready for the full lab.' : 'Answer: ' + s.opts[s.ans]}
+          ${idx === s.ans ? 'Correct. Select a unit below to keep practising.' : 'Answer: ' + s.opts[s.ans]}
         </span>
         <button type="button" onclick="nextMiniLab()" class="text-[#10b981] hover:underline font-extrabold">Next sample →</button>
       `;
@@ -555,18 +546,16 @@
       hero.innerHTML = `
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div class="lg:col-span-7 space-y-5">
-            <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold text-emerald-600 dark:text-emerald-300">
-              <span>Interactive Science Lab</span>
-              <span>•</span>
-              <span>4 Units · 19 Modes</span>
+            <div class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+              4 Units · 19 Interactive Exercises
             </div>
 
             <h2 class="text-4xl sm:text-5xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.1]">
-              Learn Chemistry<br>by <span class="text-[#10b981]">doing.</span>
+              Practice Chemistry<br>step by <span class="text-[#10b981]">step.</span>
             </h2>
 
             <p class="text-base text-slate-600 dark:text-slate-300 max-w-lg leading-relaxed">
-              Interactive reaction drills, colour-shift matchers, half-equation builders, and automatic mistake tracking—built to make chemical patterns stick.
+              Work through reactions, balance half-equations, and test your recall of chemical colours and reagents. Any question you miss is saved automatically so you can review it later.
             </p>
 
             <div class="flex flex-wrap items-center gap-4 pt-3">
@@ -594,8 +583,8 @@
       hdr.className = 'flex flex-col sm:flex-row sm:items-end justify-between gap-2';
       hdr.innerHTML = `
         <div>
-          <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Choose your lab</h3>
-          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Pick a unit to jump straight into matchers, typing drills, and quizzes.</p>
+          <h3 class="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">Course Units</h3>
+          <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">Select a unit to review concepts and practice exercises.</p>
         </div>
       `;
       homeSec.insertBefore(hdr, grid);
@@ -603,7 +592,7 @@
   }
 
   // =======================================================================
-  // 6. TACTILE TOPIC CARDS (Adapts to Light & Dark)
+  // 6. TACTILE TOPIC CARDS (Clean Text Metadata — No Pill Highlights)
   // =======================================================================
   const TOPIC_PALETTE = {
     metals: {
@@ -647,8 +636,7 @@
                    style="background:${c.bg}; border-color:${c.border}; color:${c.icon};">
                 ${t.iconSvg.replace(/w-14 h-14/g, 'w-7 h-7').replace(/text-[a-z]+-300/g, '')}
               </div>
-              <span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full border"
-                    style="background:${c.bg}; border-color:${c.border}; color:${c.icon};">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 pt-1">
                 ${t.code}
               </span>
             </div>
@@ -681,8 +669,6 @@
       if (hdr) hdr.classList.add('hidden');
       if (!topic || !subPanel) return;
 
-      const mode = currentTheme === 'dark' ? 'dark' : 'light';
-      const c = (TOPIC_PALETTE[topic.id] || TOPIC_PALETTE.organic)[mode];
       subPanel.className = 'pg-card p-6 sm:p-8 space-y-6';
       subPanel.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b-2 border-slate-200/70 dark:border-slate-800">
@@ -690,8 +676,7 @@
             class="px-5 py-2.5 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-sm font-extrabold text-slate-700 dark:text-slate-200 transition">
             ← All Labs
           </button>
-          <span class="text-xs font-extrabold uppercase px-3.5 py-1.5 rounded-full border"
-                style="background:${c.bg}; border-color:${c.border}; color:${c.icon};">
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             ${topic.code} · ${topic.submodes.length} Modes
           </span>
         </div>
