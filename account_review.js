@@ -1,6 +1,6 @@
 // =========================================================================
-// account_review.js — Accounts, Progress Auto-Save, Error Section & Bookmarks
-// Plug-and-play extension for HKDSE Chemistry Master (load LAST)
+// accounts_review.js — Accounts, Role Access Control, Error Log & Bookmarks
+// Silent access control: zero messages hinting at hidden perks or tiers
 // =========================================================================
 (function () {
   'use strict';
@@ -10,6 +10,17 @@
   const ACCOUNTS_KEY = 'hkdse_chem_accounts_v1';
   const SESSION_KEY = 'hkdse_chem_session_v1';
   const GUEST_KEY = 'hkdse_chem_guest_v1';
+
+  const ADMIN_USER = 'admin888';
+  const ADMIN_PASS = '1*2*3*4*5';
+
+  const VIP_STOCK_ACCOUNTS = {
+    guests_123: 'ChemVIP#123',
+    guests_124: 'ChemVIP#124',
+    guests_125: 'ChemVIP#125'
+  };
+
+  const PUBLIC_TOPICS = new Set(['organic']);
 
   const revState = {
     currentUser: null, // null = Guest
@@ -26,6 +37,49 @@
   let lastErrCount = -1;
   let lastBmCount = -1;
   let lastUserLabel = null;
+
+  function isAdminUser(u) {
+    return (u || revState.currentUser) === ADMIN_USER;
+  }
+
+  function isVipUser(u) {
+    const target = u || revState.currentUser;
+    return !!(target && Object.prototype.hasOwnProperty.call(VIP_STOCK_ACCOUNTS, target));
+  }
+
+  window.canAccessTopic = function (topicId) {
+    if (isAdminUser()) return true;
+    return PUBLIC_TOPICS.has(topicId);
+  };
+
+  window.canAccessExclusiveQuestions = function () {
+    return isAdminUser() || isVipUser();
+  };
+
+  window.isAdminAccount = function () {
+    return isAdminUser();
+  };
+
+  function promptRestrictedTopic() {
+    window.openAccountModal();
+    showAccMsg('This unit is currently unavailable for your account.', true);
+  }
+
+  function resetMode9PoolOnAuthChange() {
+    if (typeof m9State !== 'undefined') {
+      m9State.deck = [];
+      m9State.current = null;
+      m9State.answered = false;
+      if (!window.canAccessExclusiveQuestions()) {
+        m9State.poolFilter = 'standard';
+      } else if (!isAdminUser() && m9State.poolFilter === 'admin') {
+        m9State.poolFilter = 'all';
+      }
+    }
+    if (typeof window.updateMode9ExclusiveUI === 'function') {
+      window.updateMode9ExclusiveUI();
+    }
+  }
 
   // =========================================================================
   // 1. CRYPTO & STORAGE HELPERS
@@ -51,6 +105,43 @@
 
   function saveAccounts(accs) {
     try { localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accs)); } catch (e) {}
+  }
+
+  async function ensureSeededAccounts() {
+    const accs = loadAccounts();
+    let changed = false;
+
+    const adminHash = await hashPassword(ADMIN_PASS);
+    if (!accs[ADMIN_USER]) {
+      accs[ADMIN_USER] = {
+        hash: adminHash,
+        role: 'admin',
+        data: { score: 0, streak: 0, weaknessQueue: [], errors: [], bookmarks: [], topicProgress: {} }
+      };
+      changed = true;
+    } else if (accs[ADMIN_USER].hash !== adminHash || accs[ADMIN_USER].role !== 'admin') {
+      accs[ADMIN_USER].hash = adminHash;
+      accs[ADMIN_USER].role = 'admin';
+      changed = true;
+    }
+
+    for (const [uname, pw] of Object.entries(VIP_STOCK_ACCOUNTS)) {
+      const vipHash = await hashPassword(pw);
+      if (!accs[uname]) {
+        accs[uname] = {
+          hash: vipHash,
+          role: 'vip',
+          data: { score: 0, streak: 0, weaknessQueue: [], errors: [], bookmarks: [], topicProgress: {} }
+        };
+        changed = true;
+      } else if (accs[uname].hash !== vipHash || accs[uname].role !== 'vip') {
+        accs[uname].hash = vipHash;
+        accs[uname].role = 'vip';
+        changed = true;
+      }
+    }
+
+    if (changed) saveAccounts(accs);
   }
 
   function collectTopicProgress() {
@@ -88,6 +179,14 @@
     };
   }
 
+  function refreshTopicGridUI() {
+    ensureAccessWrappers();
+    const grid = document.getElementById('topic-hub-grid');
+    if (grid && typeof window.renderTopicGrid === 'function') {
+      grid.innerHTML = window.renderTopicGrid();
+    }
+  }
+
   function applyProgress(data) {
     if (!data) data = {};
     if (typeof state !== 'undefined') {
@@ -100,10 +199,8 @@
     applyTopicProgress(data.topicProgress || {});
     updateReviewBadges();
     if (typeof window.updateHUD === 'function') window.updateHUD();
-    const grid = document.getElementById('topic-hub-grid');
-    if (grid && typeof window.renderTopicGrid === 'function') {
-      grid.innerHTML = window.renderTopicGrid();
-    }
+    refreshTopicGridUI();
+    resetMode9PoolOnAuthChange();
   }
 
   function persistCurrentProgress() {
@@ -120,7 +217,93 @@
   }
 
   // =========================================================================
-  // 2. EXTRACT CURRENT ACTIVE QUESTION ACROSS ALL 12 MODES
+  // 2. ACCESS CONTROL WRAPPERS (Neutral Labels — No Perk Hints)
+  // =========================================================================
+  function ensureAccessWrappers() {
+    if (typeof window.renderTopicGrid === 'function' && !window.renderTopicGrid.__accessWrapped) {
+      const origRenderGrid = window.renderTopicGrid;
+      const wrappedRenderGrid = function () {
+        const html = origRenderGrid.apply(this, arguments);
+        if (isAdminUser() || typeof TOPIC_CATALOG === 'undefined') return html;
+
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        const cards = tmp.querySelectorAll('button');
+        cards.forEach((btn, idx) => {
+          const topic = TOPIC_CATALOG[idx];
+          if (!topic || window.canAccessTopic(topic.id)) return;
+
+          btn.classList.add('opacity-65');
+          const topSpans = btn.querySelectorAll('span');
+          topSpans.forEach(sp => {
+            if (/^Topic\s+\d+/i.test((sp.textContent || '').trim())) {
+              sp.textContent = 'Locked';
+            }
+          });
+          const footer = btn.lastElementChild;
+          if (footer) {
+            footer.innerHTML = `
+              <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>Currently unavailable</span>
+                <span>🔒</span>
+              </div>
+            `;
+          }
+        });
+        return tmp.innerHTML;
+      };
+      wrappedRenderGrid.__accessWrapped = true;
+      window.renderTopicGrid = wrappedRenderGrid;
+    }
+
+    if (typeof window.openTopicSubmodes === 'function' && !window.openTopicSubmodes.__accessWrapped) {
+      const origOpenSub = window.openTopicSubmodes;
+      const wrappedOpenSub = function (topicId) {
+        if (!window.canAccessTopic(topicId)) {
+          promptRestrictedTopic();
+          return;
+        }
+        return origOpenSub.apply(this, arguments);
+      };
+      wrappedOpenSub.__accessWrapped = true;
+      window.openTopicSubmodes = wrappedOpenSub;
+    }
+
+    if (typeof window.launchTopicSubmode === 'function' && !window.launchTopicSubmode.__accessWrapped) {
+      const origLaunch = window.launchTopicSubmode;
+      const wrappedLaunch = function (topicId, subIdx) {
+        if (!window.canAccessTopic(topicId)) {
+          promptRestrictedTopic();
+          return;
+        }
+        return origLaunch.apply(this, arguments);
+      };
+      wrappedLaunch.__accessWrapped = true;
+      window.launchTopicSubmode = wrappedLaunch;
+    }
+
+    const restrictedStarters = [
+      'startMode', 'startMode4', 'startMode5', 'startMode6',
+      'startMode7', 'startMode8', 'startMode10', 'startMode11', 'startMode12'
+    ];
+    restrictedStarters.forEach(fnName => {
+      if (typeof window[fnName] === 'function' && !window[fnName].__accessWrapped) {
+        const origFn = window[fnName];
+        const wrappedFn = function () {
+          if (!isAdminUser()) {
+            promptRestrictedTopic();
+            return;
+          }
+          return origFn.apply(this, arguments);
+        };
+        wrappedFn.__accessWrapped = true;
+        window[fnName] = wrappedFn;
+      }
+    });
+  }
+
+  // =========================================================================
+  // 3. EXTRACT CURRENT ACTIVE QUESTION ACROSS ALL 12 MODES
   // =========================================================================
   function isVis(id) {
     const el = document.getElementById(id);
@@ -152,7 +335,7 @@
         return {
           uid: `m4d:${sp.id}`,
           modeLabel: 'Mode 4: Color Drill',
-          prompt: `State the exact HKEAA colour of ${sp.formula}${sp.state} (${sp.name}).`,
+          prompt: `State the exact colour of ${sp.formula}${sp.state} (${sp.name}).`,
           options: [sp.color, ...sp.traps.slice(0, 3)],
           answerText: sp.color,
           explanation: `${sp.formula}${sp.state} (${sp.name}) is ${sp.color} (Table ${sp.table}).`
@@ -163,7 +346,7 @@
         return {
           uid: `m4t:${sp.id}`,
           modeLabel: 'Mode 4: Color Typing',
-          prompt: `Type the exact HKEAA colour of ${sp.formula}${sp.state} (${sp.name}).`,
+          prompt: `Type the exact colour of ${sp.formula}${sp.state} (${sp.name}).`,
           options: [sp.color, ...sp.traps.slice(0, 3)],
           answerText: sp.color,
           explanation: `${sp.formula}${sp.state} (${sp.name}) is ${sp.color} (Table ${sp.table}).`
@@ -211,12 +394,12 @@
 
     if (m === 11 && isVis('m11-panel-extractor') && typeof m11State !== 'undefined' && m11State.extCurrent) {
       const c = m11State.extCurrent;
-      const map = { electrolysis: 'Electrolysis of Molten Ore', carbon: 'Carbon Reduction', heating: 'Direct Heating' };
+      const map = { electrolysis: 'Electrolysis of molten ore', carbon: 'Carbon reduction', heating: 'Direct heating' };
       return {
         uid: `m11ext:${c.metal}`,
         modeLabel: 'Mode 11: Extraction Sorter',
         prompt: `What is the industrial extraction method for ${c.metal}?`,
-        options: ['Electrolysis of Molten Ore', 'Carbon Reduction', 'Direct Heating'],
+        options: ['Electrolysis of molten ore', 'Carbon reduction', 'Direct heating'],
         answerText: map[c.method],
         explanation: c.note
       };
@@ -226,7 +409,7 @@
       return {
         uid: `m11type:${it.id}`,
         modeLabel: 'Mode 11: Metals Typing',
-        prompt: `State the exact HKEAA colour/observation for ${it.item} (${it.sub}).`,
+        prompt: `State the exact colour/observation for ${it.item} (${it.sub}).`,
         options: null,
         answerText: it.color,
         explanation: `${it.item} (${it.sub}) → ${it.color}.`
@@ -261,7 +444,7 @@
   }
 
   // =========================================================================
-  // 3. BOOKMARK & ERROR BANK OPERATIONS
+  // 4. BOOKMARK & ERROR BANK OPERATIONS
   // =========================================================================
   function isBookmarked(uid) {
     return revState.bookmarks.some(b => b.uid === uid);
@@ -304,6 +487,7 @@
   };
 
   function updateReviewBadges() {
+    ensureAccessWrappers();
     const errBadge = document.getElementById('hud-err-count');
     const bmBadge = document.getElementById('hud-bm-count');
     const accLabel = document.getElementById('hud-acc-label');
@@ -317,10 +501,14 @@
       lastBmCount = revState.bookmarks.length;
       bmBadge.textContent = lastBmCount;
     }
-    const userText = revState.currentUser ? revState.currentUser : 'Login';
+    const userText = revState.currentUser ? revState.currentUser : 'Log in';
     if (accLabel && lastUserLabel !== userText) {
       lastUserLabel = userText;
       accLabel.textContent = userText;
+      const avatarEl = accLabel.previousElementSibling;
+      if (avatarEl && avatarEl.tagName === 'SPAN') {
+        avatarEl.textContent = userText.charAt(0).toUpperCase();
+      }
     }
 
     if (starBtn) {
@@ -342,7 +530,7 @@
   }
 
   // =========================================================================
-  // 4. INJECT HUD BUTTONS, ACCOUNT MODAL & ERROR/BOOKMARK SCREENS
+  // 5. INJECT HUD BUTTONS, ACCOUNT MODAL & ERROR/BOOKMARK SCREENS
   // =========================================================================
   function injectUI() {
     const hudRight = document.querySelector('header .flex.flex-wrap.items-center.gap-2');
@@ -371,7 +559,7 @@
       accBtn.id = 'hud-acc-btn';
       accBtn.type = 'button';
       accBtn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-950/60 hover:bg-indigo-900/70 border border-indigo-500/40 text-indigo-200 font-semibold transition';
-      accBtn.innerHTML = '<span>👤</span><span id="hud-acc-label">Login</span>';
+      accBtn.innerHTML = '<span>👤</span><span id="hud-acc-label">Log in</span>';
       accBtn.onclick = () => openAccountModal();
 
       hudRight.appendChild(starBtn);
@@ -387,10 +575,10 @@
       sec.className = 'hidden space-y-5';
       sec.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-3">
-          <button onclick="goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Hub</button>
+          <button onclick="typeof resetToAllTopics === 'function' ? resetToAllTopics() : goHome()" class="text-sm text-slate-300 hover:text-white flex items-center gap-1.5 transition">← Back to Hub</button>
           <div class="inline-flex rounded-xl bg-slate-900 p-1 border border-slate-800 text-sm gap-1">
-            <button id="rev-tab-errors" onclick="openReviewSection('errors')" class="px-3.5 py-1.5 rounded-lg font-bold transition">❌ Error Section</button>
-            <button id="rev-tab-bookmarks" onclick="openReviewSection('bookmarks')" class="px-3.5 py-1.5 rounded-lg font-bold transition">⭐ Bookmarks</button>
+            <button id="rev-tab-errors" onclick="openReviewSection('errors')" class="px-3.5 py-1.5 rounded-lg font-bold transition">Error Section</button>
+            <button id="rev-tab-bookmarks" onclick="openReviewSection('bookmarks')" class="px-3.5 py-1.5 rounded-lg font-bold transition">Bookmarks</button>
           </div>
         </div>
 
@@ -401,7 +589,7 @@
               <p id="rev-subtitle" class="text-sm text-slate-300 mt-0.5"></p>
             </div>
             <button id="rev-start-drill-btn" onclick="startReviewDrill()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-rose-500 to-amber-500 hover:opacity-95 text-slate-950 font-extrabold text-sm transition">
-              🎯 Practice These Questions →
+              Practice These Questions →
             </button>
           </div>
           <div id="rev-items-container" class="space-y-3"></div>
@@ -443,15 +631,15 @@
       modal.id = 'account-modal';
       modal.className = 'hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4';
       modal.innerHTML = `
-        <div class="glass-card rounded-2xl max-w-md w-full overflow-hidden">
-          <div class="p-5 border-b border-slate-800 flex items-center justify-between">
+        <div class="glass-card rounded-2xl max-w-md w-full max-h-[88vh] flex flex-col overflow-hidden">
+          <div class="p-5 border-b border-slate-800 flex items-center justify-between shrink-0">
             <div>
-              <h3 class="font-bold text-white text-lg">👤 Student Account &amp; Progress</h3>
-              <p class="text-xs text-slate-300">Auto-saves score, errors, bookmarks &amp; topic progress.</p>
+              <h3 class="font-bold text-white text-lg">Student Account &amp; Progress</h3>
+              <p class="text-xs text-slate-300">Save your score, error log, bookmarks, and unit progress in this browser.</p>
             </div>
             <button onclick="closeAccountModal()" class="text-slate-400 hover:text-white text-2xl font-bold px-2">&times;</button>
           </div>
-          <div id="acc-modal-body" class="p-5 space-y-4 text-sm"></div>
+          <div id="acc-modal-body" class="p-5 space-y-4 text-sm overflow-y-auto"></div>
         </div>
       `;
       document.body.appendChild(modal);
@@ -459,7 +647,94 @@
   }
 
   // =========================================================================
-  // 5. ACCOUNT MODAL ACTIONS (LOGIN / REGISTER / LOGOUT / EXPORT / IMPORT)
+  // 6. ADMIN TOOLS (Visible Only When Signed In as admin888)
+  // =========================================================================
+  window.adminAction = function (action, targetUser) {
+    if (!isAdminUser()) return;
+    if (action === 'addPoints') {
+      if (typeof state !== 'undefined') {
+        state.score = (Number(state.score) || 0) + 500;
+        state.streak = Math.max(Number(state.streak) || 0, 10);
+      }
+      persistCurrentProgress();
+      if (typeof window.updateHUD === 'function') window.updateHUD();
+      window.openAccountModal();
+      showAccMsg('Added +500 pts and set streak to 10.', false);
+    } else if (action === 'unlockUnits') {
+      const full = {
+        metals: [0, 1, 2, 3],
+        acids: [0, 1, 2, 3, 4],
+        redox: [0, 1, 2, 3, 4, 5, 6, 7],
+        organic: [0, 1]
+      };
+      applyTopicProgress(full);
+      persistCurrentProgress();
+      refreshTopicGridUI();
+      window.openAccountModal();
+      showAccMsg('All 4 units marked 100% explored.', false);
+    } else if (action === 'clearErrors') {
+      revState.errors = [];
+      if (typeof state !== 'undefined') state.weaknessQueue = [];
+      persistCurrentProgress();
+      updateReviewBadges();
+      window.openAccountModal();
+      showAccMsg('Error log and spaced-repetition queue cleared.', false);
+    } else if (action === 'resetAll') {
+      applyProgress({ score: 0, streak: 0, weaknessQueue: [], errors: [], bookmarks: [], topicProgress: {} });
+      persistCurrentProgress();
+      window.openAccountModal();
+      showAccMsg('Account progress reset to 0.', false);
+    } else if (action === 'deleteUser' && targetUser && targetUser !== ADMIN_USER && !isVipUser(targetUser)) {
+      const accs = loadAccounts();
+      delete accs[targetUser];
+      saveAccounts(accs);
+      window.openAccountModal();
+      showAccMsg(`Deleted browser account "${targetUser}".`, false);
+    }
+  };
+
+  function renderAdminPanelHTML() {
+    const accs = loadAccounts();
+    const userNames = Object.keys(accs);
+    const rows = userNames.map(name => {
+      const d = accs[name]?.data || {};
+      const errLen = Array.isArray(d.errors) ? d.errors.length : 0;
+      const bmLen = Array.isArray(d.bookmarks) ? d.bookmarks.length : 0;
+      const isSelf = name === ADMIN_USER;
+      const isStockVip = isVipUser(name);
+      return `
+        <div class="flex items-center justify-between gap-2 py-2 px-3 rounded-lg bg-slate-900 border border-slate-800 text-xs">
+          <div class="min-w-0">
+            <span class="font-mono font-semibold text-white">${name}</span>
+            <div class="text-slate-400 font-mono mt-0.5">${Number(d.score) || 0} pts · ${errLen} errors · ${bmLen} saved</div>
+          </div>
+          ${(isSelf || isStockVip) ? '' : `<button type="button" onclick="adminAction('deleteUser', '${name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded bg-rose-500/15 text-rose-400 hover:bg-rose-500/25 font-medium shrink-0">Remove</button>`}
+        </div>
+      `;
+    }).join('');
+
+    return `
+      <div class="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Admin Controls</span>
+          <span class="text-xs font-mono text-slate-400">${userNames.length} account(s)</span>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="adminAction('addPoints')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium border border-slate-700">+500 Pts &amp; Streak</button>
+          <button type="button" onclick="adminAction('unlockUnits')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium border border-slate-700">100% Unit Progress</button>
+          <button type="button" onclick="adminAction('clearErrors')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium border border-slate-700">Clear Error Log</button>
+          <button type="button" onclick="adminAction('resetAll')" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-rose-300 text-xs font-medium border border-slate-700">Reset Stats</button>
+        </div>
+        <div class="space-y-1.5 pt-1">
+          <div class="text-xs text-slate-400">Stored Browser Accounts</div>
+          <div class="space-y-1.5 max-h-36 overflow-y-auto">${rows}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  // =========================================================================
+  // 7. ACCOUNT MODAL ACTIONS (Silent — Zero Hints About Other Users' Perks)
   // =========================================================================
   window.openAccountModal = function () {
     const modal = document.getElementById('account-modal');
@@ -477,11 +752,12 @@
             Bookmarks: <strong class="text-amber-300 font-mono">${revState.bookmarks.length}</strong>
           </div>
         </div>
+        ${isAdminUser() ? renderAdminPanelHTML() : ''}
         <div class="space-y-2">
           <div class="text-xs font-bold uppercase text-slate-400">Backup / Transfer Progress (JSON)</div>
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="exportAccountJSON()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold text-xs border border-slate-700">📋 Copy Save Code</button>
-            <button onclick="importAccountJSON()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-semibold text-xs border border-slate-700">📥 Import Save Code</button>
+            <button onclick="exportAccountJSON()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold text-xs border border-slate-700">Copy Save Code</button>
+            <button onclick="importAccountJSON()" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-semibold text-xs border border-slate-700">Import Save Code</button>
           </div>
         </div>
         <div id="acc-msg" class="hidden text-xs font-semibold px-3 py-2 rounded-lg"></div>
@@ -492,10 +768,10 @@
         <div class="space-y-3">
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-1">Username</label>
-            <input id="acc-user" type="text" placeholder="e.g. huss_huss_huss" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-indigo-400 focus:outline-none" />
+            <input id="acc-user" type="text" placeholder="Enter username" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-indigo-400 focus:outline-none" />
           </div>
           <div>
-            <label class="block text-xs font-semibold text-slate-300 mb-1">Password / PIN</label>
+            <label class="block text-xs font-semibold text-slate-300 mb-1">Password</label>
             <input id="acc-pass" type="password" placeholder="At least 4 characters" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-white focus:border-indigo-400 focus:outline-none" />
           </div>
           <div id="acc-msg" class="hidden text-xs font-semibold px-3 py-2 rounded-lg"></div>
@@ -530,17 +806,23 @@
       showAccMsg('Username (2+ chars) and Password (4+ chars) required.', true);
       return;
     }
+    await ensureSeededAccounts();
     const accs = loadAccounts();
     const hash = await hashPassword(p);
 
     if (type === 'register') {
-      if (accs[u]) { showAccMsg('Username already exists. Please log in.', true); return; }
-      accs[u] = { hash, data: snapshotProgress() };
+      if (u === ADMIN_USER || isVipUser(u) || accs[u]) {
+        showAccMsg('Username already exists. Please log in.', true);
+        return;
+      }
+      accs[u] = { hash, role: 'student', data: snapshotProgress() };
       saveAccounts(accs);
       revState.currentUser = u;
       localStorage.setItem(SESSION_KEY, u);
       updateReviewBadges();
-      showAccMsg('Account created & current progress saved!', false);
+      refreshTopicGridUI();
+      resetMode9PoolOnAuthChange();
+      showAccMsg('Account created and progress saved.', false);
       setTimeout(() => closeAccountModal(), 650);
     } else {
       if (!accs[u] || accs[u].hash !== hash) {
@@ -551,7 +833,10 @@
       localStorage.setItem(SESSION_KEY, u);
       applyProgress(accs[u].data);
       showAccMsg(`Welcome back, ${u}! Progress loaded.`, false);
-      setTimeout(() => closeAccountModal(), 650);
+      setTimeout(() => {
+        if (isAdminUser()) window.openAccountModal();
+        else closeAccountModal();
+      }, 650);
     }
   };
 
@@ -562,6 +847,7 @@
     let guestData = {};
     try { guestData = JSON.parse(localStorage.getItem(GUEST_KEY)) || {}; } catch (e) {}
     applyProgress(guestData);
+    if (typeof window.resetToAllTopics === 'function') window.resetToAllTopics();
     closeAccountModal();
   };
 
@@ -588,7 +874,7 @@
   };
 
   // =========================================================================
-  // 6. ERROR SECTION & BOOKMARK SECTION ENGINE
+  // 8. ERROR SECTION & BOOKMARK SECTION ENGINE
   // =========================================================================
   window.openReviewSection = function (type) {
     revState.drillMode = type;
@@ -611,10 +897,10 @@
     document.getElementById('rev-drill-view').classList.add('hidden');
 
     const items = isErr ? revState.errors : revState.bookmarks;
-    document.getElementById('rev-title').textContent = isErr ? `❌ Error Section (${items.length})` : `⭐ Bookmarked Questions (${items.length})`;
+    document.getElementById('rev-title').textContent = isErr ? `Error Section (${items.length})` : `Bookmarked Questions (${items.length})`;
     document.getElementById('rev-subtitle').textContent = isErr
-      ? 'Focus strictly on questions you got wrong. Clear them once mastered.'
-      : 'Questions you starred to review before exams.';
+      ? 'Review questions you answered incorrectly and remove them once you get them right.'
+      : 'Questions you saved to review later.';
 
     const startBtn = document.getElementById('rev-start-drill-btn');
     startBtn.classList.toggle('hidden', items.length === 0);
@@ -622,7 +908,7 @@
     const container = document.getElementById('rev-items-container');
     if (items.length === 0) {
       container.innerHTML = `<div class="p-8 text-center rounded-2xl bg-slate-900/60 border border-slate-800 text-slate-400">
-        ${isErr ? 'No errors recorded yet! Any question you miss in any mode will appear here.' : 'No bookmarked questions yet! Tap "☆ Star Q" in the top bar while playing any mode.'}
+        ${isErr ? 'No errors recorded yet. Any question you miss in any mode will appear here.' : 'No bookmarked questions yet. Tap "☆ Star Q" in the top bar while playing any mode.'}
       </div>`;
       return;
     }
@@ -705,7 +991,7 @@
       if (typeof state !== 'undefined') { state.score += 10; state.streak++; }
       fb.className = 'rounded-xl p-5 border border-emerald-500/40 bg-emerald-950/35 space-y-3';
       document.getElementById('rev-drill-fb-icon').textContent = '✅';
-      document.getElementById('rev-drill-fb-title').textContent = 'Nailed It! (+10 pts)';
+      document.getElementById('rev-drill-fb-title').textContent = 'Correct (+10 pts)';
       document.getElementById('rev-drill-fb-title').className = 'font-bold text-base text-emerald-300';
       if (revState.drillMode === 'errors') {
         document.getElementById('rev-drill-clear-btn').classList.remove('hidden');
@@ -714,7 +1000,7 @@
       if (typeof state !== 'undefined') state.streak = 0;
       fb.className = 'rounded-xl p-5 border border-rose-500/40 bg-rose-950/35 space-y-3';
       document.getElementById('rev-drill-fb-icon').textContent = '❌';
-      document.getElementById('rev-drill-fb-title').textContent = 'Still Tricky — Keep Reviewing';
+      document.getElementById('rev-drill-fb-title').textContent = 'Incorrect — try again later';
       document.getElementById('rev-drill-fb-title').className = 'font-bold text-base text-rose-300';
     }
     document.getElementById('rev-drill-fb-details').innerHTML = `<div><strong class="text-emerald-300">Model Answer:</strong> ${q.answerText}</div><div class="text-slate-300">${q.explanation}</div>`;
@@ -749,7 +1035,7 @@
   };
 
   // =========================================================================
-  // 7. HOOK NAVIGATION, AUTO-SAVE & AUTOMATIC WRONG-ANSWER CAPTURE
+  // 9. HOOK NAVIGATION, AUTO-SAVE & AUTOMATIC WRONG-ANSWER CAPTURE
   // =========================================================================
   function hookGlobals() {
     const _prevShow = window.showScreen;
@@ -806,11 +1092,14 @@
   }
 
   // =========================================================================
-  // 8. BOOT & RESTORE SESSION
+  // 10. BOOT & RESTORE SESSION
   // =========================================================================
-  function boot() {
+  async function boot() {
     injectUI();
     hookGlobals();
+    ensureAccessWrappers();
+    await ensureSeededAccounts();
+
     const savedUser = localStorage.getItem(SESSION_KEY);
     const accs = loadAccounts();
     if (savedUser && accs[savedUser]) {
@@ -823,7 +1112,8 @@
     }
     updateReviewBadges();
 
-    // Failsafe: ensure loading overlay never blocks the screen past 1.5s
+    setTimeout(refreshTopicGridUI, 160);
+
     setTimeout(() => {
       const ov = document.getElementById('chem-load-overlay');
       if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
