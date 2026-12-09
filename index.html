@@ -38,9 +38,9 @@
       border: 1px solid rgba(255, 255, 255, 0.09);
       box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.6);
     }
-    .neon-btn { transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1); }
-    .neon-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 0 20px rgba(34, 211, 238, 0.25); }
-    .neon-btn:active:not(:disabled) { transform: translateY(0); }
+    .neon-btn { transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+    .neon-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 0 22px rgba(34, 211, 238, 0.28); }
+    .neon-btn:active:not(:disabled) { transform: translateY(0) scale(0.985); }
     .liquid-fill { transition: fill 1.4s ease-in-out, stop-color 1.4s ease-in-out; }
     @keyframes bubbleRise {
       0% { transform: translateY(0) scale(0.8); opacity: 0; }
@@ -68,22 +68,71 @@
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-track { background: #090e1a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+
+    /* ---------- NEW: hero ambient motion ---------- */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-8px) scale(1.04); }
+    }
+    .hero-orb { animation: floatSlow 7s ease-in-out infinite; }
+    .hero-orb-2 { animation: floatSlow 7s ease-in-out infinite; animation-delay: -3.5s; }
+    .hero-orb-3 { animation: floatSlow 9s ease-in-out infinite; animation-delay: -1.5s; }
+
+    /* ---------- NEW: hero stat tile hover ---------- */
+    .hero-stat {
+      transition:
+        transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+        border-color 0.25s ease,
+        background-color 0.25s ease;
+    }
+    .hero-stat:hover {
+      transform: translateY(-3px);
+      background-color: rgba(15, 23, 42, 0.9);
+    }
+
+    /* ---------- NEW: brand halo on hover ---------- */
+    .brand-logo { position: relative; }
+    .brand-logo::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, rgba(34,211,238,0.55), rgba(168,85,247,0.55));
+      opacity: 0;
+      filter: blur(10px);
+      z-index: -1;
+      transition: opacity 0.3s ease;
+    }
+    .brand-logo:hover::after { opacity: 1; }
+
+    @media (prefers-reduced-motion: reduce) {
+      .hero-orb, .hero-orb-2, .hero-orb-3,
+      .bubble, .flame-active, .shake-err { animation: none !important; }
+      .neon-btn:hover:not(:disabled),
+      .hero-stat:hover { transform: none !important; }
+    }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
 
   <!-- TOP HUD -->
-  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+  <header class="sticky top-0 z-40 border-b border-slate-800/80 bg-slate-950/85 backdrop-blur-xl">
     <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
       <button onclick="goHome()" class="flex items-center gap-3 text-left group focus:outline-none">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/20 group-hover:scale-105 transition">
+        <div class="brand-logo w-10 h-10 rounded-xl bg-gradient-to-br from-cyan-500 to-purple-600 flex items-center justify-center shadow-lg shadow-cyan-500/25 group-hover:scale-105 transition-transform duration-300">
           <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M9 3h6m-5 0v6.5L5.2 18.2A2 2 0 006.9 21h10.2a2 2 0 001.7-2.8L14 9.5V3"/>
           </svg>
         </div>
         <div>
           <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">HKDSE Chemistry Master</h1>
-          <p class="text-xs text-cyan-400 font-medium">Redox • Electrolysis • Acids • Organic (Topic XI) • Lab Safety</p>
+          <p class="text-xs font-medium leading-tight mt-0.5">
+            <span class="text-cyan-400">4 Topics</span>
+            <span class="text-slate-500">•</span>
+            <span class="text-fuchsia-400">19 Modes</span>
+            <span class="text-slate-500">•</span>
+            <span class="text-emerald-400">HKEAA-grounded</span>
+          </p>
         </div>
       </button>
 
@@ -117,42 +166,71 @@
   <!-- MAIN CONTAINER -->
   <main class="max-w-4xl mx-auto px-4 py-6 sm:py-10">
 
-    <!-- SCREEN 1: HOME HUB -->
+    <!-- SCREEN 1: HOME HUB (hero only — topic hub grid is injected by topic_hub.js) -->
     <section id="screen-home" class="space-y-6">
-      <div class="glass-card rounded-2xl p-6 sm:p-7 relative overflow-hidden">
-        <div class="absolute top-0 right-0 w-48 h-48 bg-cyan-500/10 rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none"></div>
-        <div class="mb-5">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-2">
+      <div class="glass-card rounded-2xl p-6 sm:p-8 relative overflow-hidden">
+        <!-- decorative ambient orbs -->
+        <div class="hero-orb absolute top-0 right-0 w-64 h-64 bg-cyan-500/15 rounded-full blur-3xl -mr-20 -mt-20 pointer-events-none"></div>
+        <div class="hero-orb-2 absolute bottom-0 left-0 w-56 h-56 bg-fuchsia-500/15 rounded-full blur-3xl -ml-20 -mb-20 pointer-events-none"></div>
+        <div class="hero-orb-3 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-40 h-40 bg-purple-500/10 rounded-full blur-3xl pointer-events-none"></div>
+
+        <div class="relative mb-6">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-3">
             <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            HKEAA Syllabus Grounded • Redox, Organic (Book 4B) &amp; Hazard Labels
+            HKEAA Syllabus Grounded • Active Recall • Spaced Repetition
           </span>
-          <h2 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">HKDSE Chemistry Training Hub</h2>
-          <p class="text-slate-300 text-base mt-1">Strict HKEAA marking scheme enforced across all 10 modes. Missed items enter your Spaced Repetition queue.</p>
+          <h2 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+            Master HKDSE Chemistry
+            <span class="block text-xl sm:text-2xl text-slate-300 font-semibold mt-1.5">
+              in 4 Topics &amp; 19 Interactive Modes
+            </span>
+          </h2>
+          <p class="text-slate-300 text-sm sm:text-base mt-3 max-w-2xl leading-relaxed">
+            Strict HKEAA marking scheme enforced across every mode. Missed questions automatically re-enter your spaced-repetition queue so no concept slips through the cracks.
+          </p>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-4 text-center">
-            <div class="text-2xl font-extrabold font-mono text-teal-400">19</div>
-            <div class="text-xs text-slate-300 mt-0.5">Organic Reactions (XI c)</div>
+        <div class="relative grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div class="hero-stat rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xl">🧬</span>
+              <span class="text-[10px] text-teal-400 font-mono font-bold tracking-wider">XI(c)</span>
+            </div>
+            <div class="text-2xl font-extrabold font-mono text-teal-300 leading-none">19</div>
+            <div class="text-[11px] text-slate-400 mt-1.5">Organic Reactions</div>
           </div>
-          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-4 text-center">
-            <div class="text-2xl font-extrabold font-mono text-yellow-400">5</div>
-            <div class="text-xs text-slate-300 mt-0.5">Hazard Warning Labels</div>
+          <div class="hero-stat rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xl">☢️</span>
+              <span class="text-[10px] text-yellow-400 font-mono font-bold tracking-wider">LAB</span>
+            </div>
+            <div class="text-2xl font-extrabold font-mono text-yellow-300 leading-none">5</div>
+            <div class="text-[11px] text-slate-400 mt-1.5">Hazard Labels</div>
           </div>
-          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-4 text-center">
-            <div class="text-2xl font-extrabold font-mono text-amber-400">31</div>
-            <div class="text-xs text-slate-300 mt-0.5">Ion &amp; Gas Colors</div>
+          <div class="hero-stat rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xl">🎨</span>
+              <span class="text-[10px] text-amber-400 font-mono font-bold tracking-wider">SPECIES</span>
+            </div>
+            <div class="text-2xl font-extrabold font-mono text-amber-300 leading-none">31</div>
+            <div class="text-[11px] text-slate-400 mt-1.5">Ion &amp; Gas Colors</div>
           </div>
-          <div class="rounded-xl bg-slate-900/80 border border-slate-800 p-4 text-center">
-            <div class="text-2xl font-extrabold font-mono text-emerald-400">18</div>
-            <div class="text-xs text-slate-300 mt-0.5">Redox Half-Equations</div>
+          <div class="hero-stat rounded-xl bg-slate-900/70 border border-slate-800 p-4">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xl">⚡</span>
+              <span class="text-[10px] text-emerald-400 font-mono font-bold tracking-wider">REDOX</span>
+            </div>
+            <div class="text-2xl font-extrabold font-mono text-emerald-300 leading-none">18</div>
+            <div class="text-[11px] text-slate-400 mt-1.5">Half-Equations</div>
           </div>
         </div>
       </div>
 
-      <!-- NEW MODES 9 & 10: ORGANIC CHEMISTRY & HAZARD LABELS -->
+      <!-- Hidden legacy mode cards — kept for backwards compatibility.
+           topic_hub.js hides everything except idx 0 (the hero above),
+           then injects #topic-hub-grid and #topic-submodes-view here. -->
+
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Mode 9: Organic Synthesis Lab -->
         <div class="glass-card rounded-2xl p-6 border-t-4 border-t-teal-400 flex flex-col justify-between space-y-4">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
@@ -173,7 +251,6 @@
           </div>
         </div>
 
-        <!-- Mode 10: Hazard Warning Labels -->
         <div class="glass-card rounded-2xl p-6 border-t-4 border-t-yellow-400 flex flex-col justify-between space-y-4">
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">
@@ -195,7 +272,6 @@
         </div>
       </div>
 
-      <!-- MODE 8: THREE ACIDS LAB -->
       <div class="glass-card rounded-2xl p-6 border-t-4 border-t-orange-500 space-y-4">
         <div class="space-y-1.5">
           <span class="text-xs font-bold uppercase tracking-wider text-orange-400">Mode 8 • TC Notes p. 26–39, 44</span>
@@ -216,7 +292,6 @@
         </div>
       </div>
 
-      <!-- MODE 7: VISUAL MUST-MEMORIZE VAULT & MINIGAMES -->
       <div class="glass-card rounded-2xl p-6 border-t-4 border-t-pink-500 space-y-4">
         <div class="space-y-1.5">
           <span class="text-xs font-bold uppercase tracking-wider text-pink-400">Mode 7 • Exam Shortcut</span>
@@ -241,7 +316,6 @@
         </div>
       </div>
 
-      <!-- MODES 5 & 6 GRID -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
         <button onclick="startMode5()" class="glass-card neon-btn rounded-2xl p-6 text-left flex flex-col justify-between group border-t-4 border-t-purple-400">
           <div>
@@ -272,7 +346,6 @@
         </button>
       </div>
 
-      <!-- MODE 4 CARD -->
       <button onclick="startMode4()" class="w-full glass-card neon-btn rounded-2xl p-6 text-left group border-t-4 border-t-amber-400">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="space-y-1.5">
@@ -284,7 +357,6 @@
         </div>
       </button>
 
-      <!-- MODES 1, 2, 3 -->
       <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
         <button onclick="startMode(1)" class="glass-card neon-btn rounded-2xl p-5 text-left flex flex-col justify-between group border-t-4 border-t-cyan-400">
           <div>
@@ -1086,5 +1158,12 @@
 
   <script src="app.js"></script>
   <script src="organic_hazard.js"></script>
+  <script src="metals_lab.js"></script>
+  <script src="acids_lab.js"></script>
+  <script src="topic_hub.js"></script>
+  <script src="animations.js"></script>
+
+
+  <script src="enhancements.js"></script>
 </body>
 </html>
