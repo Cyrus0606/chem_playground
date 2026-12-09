@@ -1,9 +1,50 @@
 // =========================================================================
-// MODE 9 (ORGANIC SYNTHESIS — BOOK 4B TOPIC XI c) & MODE 10 (HAZARD LABELS)
-// Seamlessly extends app.js without needing to edit app.js
+// MODE 9 (ORGANIC SYNTHESIS), MODE 10 (HAZARD LABELS) & 6.1.3/6.1.4 PATCH
+// Seamlessly extends app.js without needing to edit index.html or app.js
 // =========================================================================
 
-// 1. Hook into app.js showScreen() and updateHUD() so Mode 9 & 10 screens/badges work
+// 1. Patch app.js Reference Tables (30.5 & 30.6), Mode 2 Half-Equations, and Mode 3 Traps
+(function patchRedoxAdditions() {
+  if (typeof REF_TABLE_305 !== 'undefined') {
+    REF_TABLE_305.push(
+      { agent: 'Iodine (aq)', conv: 'I₂(aq) [brown] → I⁻(aq) [colourless]', eq: 'I₂(aq) + 2e⁻ → 2I⁻(aq)' },
+      { agent: 'Hydrogen peroxide (as oxidant)', conv: 'H₂O₂(aq) [colourless] → H₂O(l) [colourless] (O: -1 → -2)', eq: 'H₂O₂(aq) + 2H⁺(aq) + 2e⁻ → 2H₂O(l)' },
+      { agent: 'Conc. H₂SO₄(l) (ionic form)', conv: 'SO₄²⁻(aq)/4H⁺(aq) [colourless] → SO₂(g) [colourless]', eq: '4H⁺(aq) + SO₄²⁻(aq) + 2e⁻ → SO₂(g) + 2H₂O(l)' },
+      { agent: '⚠️ Brown Bottle Storage Rule', conv: 'Conc. HNO₃, KMnO₄, H₂O₂ & AgNO₃', eq: 'Stored in brown bottles to prevent decomposition under sunlight' }
+    );
+  }
+
+  if (typeof REF_TABLE_306 !== 'undefined') {
+    REF_TABLE_306.push(
+      { agent: 'Chlorides', conv: 'Cl⁻(aq) [colourless] → Cl₂(g) [greenish yellow]', eq: '2Cl⁻(aq) → Cl₂(g) + 2e⁻' },
+      { agent: 'Bromides', conv: 'Br⁻(aq) [colourless] → Br₂(aq) [brown]', eq: '2Br⁻(aq) → Br₂(aq) + 2e⁻' },
+      { agent: 'Oxalate ion', conv: 'C₂O₄²⁻(aq) [colourless] → CO₂(g) [colourless]', eq: 'C₂O₄²⁻(aq) → 2CO₂(g) + 2e⁻' },
+      { agent: 'Hydrogen peroxide (as reductant)', conv: 'H₂O₂(aq) [colourless] → O₂(g) [colourless gas bubbles] (O: -1 → 0)', eq: 'H₂O₂(aq) → O₂(g) + 2H⁺(aq) + 2e⁻' },
+      { agent: '⚠️ H₂O₂ Dual-Role Misconception', conv: 'Not always an O.A.! Acts as O.A. vs Fe²⁺ (-1→-2); R.A. vs Cl₂/MnO₄⁻ (-1→0)', eq: 'Depends on relative strength of partner' }
+    );
+  }
+
+  if (typeof MODE2_QUESTIONS !== 'undefined') {
+    MODE2_QUESTIONS.push(
+      { id: 'm2-19', title: 'Oxalate Ion (R.A. — 6.1.4)', prompt: 'Write the oxidation half-equation for C₂O₄²⁻(aq) → CO₂(g).', model: 'C₂O₄²⁻(aq) → 2CO₂(g) + 2e⁻', lhs: ['c2o42-'], rhs: ['2co2', '2e-'], note: 'O.N. of C increases from +3 to +4 (loses 2e⁻ total).' },
+      { id: 'm2-20', title: 'Aqueous Iodine (O.A. — 6.1.3)', prompt: 'Write the reduction half-equation for I₂(aq) → I⁻(aq).', model: 'I₂(aq) + 2e⁻ → 2I⁻(aq)', lhs: ['i2', '2e-'], rhs: ['2i-'], note: 'Color changes from brown to colourless.' },
+      { id: 'm2-21', title: 'Chloride Ion (R.A. — 6.1.4)', prompt: 'Write the oxidation half-equation for Cl⁻(aq) → Cl₂(g).', model: '2Cl⁻(aq) → Cl₂(g) + 2e⁻', lhs: ['2cl-'], rhs: ['cl2', '2e-'], note: 'Color changes from colourless to greenish yellow.' },
+      { id: 'm2-22', title: 'Bromide Ion (R.A. — 6.1.4)', prompt: 'Write the oxidation half-equation for Br⁻(aq) → Br₂(aq).', model: '2Br⁻(aq) → Br₂(aq) + 2e⁻', lhs: ['2br-'], rhs: ['br2', '2e-'], note: 'Color changes from colourless to brown.' },
+      { id: 'm2-23', title: 'Conc. Sulphuric Acid Ionic Form (6.1.3)', prompt: 'Write the ionic reduction half-equation for 4H⁺(aq) + SO₄²⁻(aq) → SO₂(g).', model: '4H⁺(aq) + SO₄²⁻(aq) + 2e⁻ → SO₂(g) + 2H₂O(l)', lhs: ['4h+', 'so42-', '2e-'], rhs: ['so2', '2h2o'], note: 'Equivalent ionic form to H₂SO₄(l) + 2H⁺(aq) + 2e⁻ → SO₂(g) + 2H₂O(l).' }
+    );
+  }
+
+  if (typeof MODE3_QUESTIONS !== 'undefined') {
+    MODE3_QUESTIONS.push(
+      { id: 'm3-19', category: 'Lab Storage (6.1.3 Tip)', prompt: 'Which FOUR chemicals must be stored in brown reagent bottles to prevent decomposition under sunlight?', type: 'mcq', options: ['Conc. HNO₃, KMnO₄, H₂O₂, and AgNO₃', 'Dilute H₂SO₄, NaOH, K₂Cr₂O₇, and NaCl', 'Conc. H₂SO₄, Conc. HCl, FeSO₄, and KI', 'Conc. HNO₃, K₂Cr₂O₇, Na₂SO₃, and CuSO₄'], answer: 'Conc. HNO₃, KMnO₄, H₂O₂, and AgNO₃', explanation: 'Section 6.1.3 Tip: Conc. HNO₃, KMnO₄, H₂O₂, and AgNO₃ all decompose under sunlight and require brown bottles.' },
+      { id: 'm3-20', category: 'H₂O₂ Dual Role (6.1.4)', prompt: 'When H₂O₂(aq) reacts with acidified Fe²⁺(aq), what is the role of H₂O₂(aq) and the O.N. change of oxygen?', type: 'mcq', options: ['Oxidizing agent; O changes from -1 to -2 (in H₂O)', 'Reducing agent; O changes from -1 to 0 (in O₂)', 'Oxidizing agent; O changes from -2 to -1', 'Reducing agent; O changes from 0 to -1'], answer: 'Oxidizing agent; O changes from -1 to -2 (in H₂O)', explanation: 'Against a stronger reducing agent like Fe²⁺(aq), H₂O₂ acts as an oxidizing agent: H₂O₂ + 2H⁺ + 2e⁻ → 2H₂O (-1 → -2).' },
+      { id: 'm3-21', category: 'H₂O₂ Dual Role (6.1.4)', prompt: 'When H₂O₂(aq) reacts with Cl₂(aq) or acidified MnO₄⁻(aq), what is observed and what role does H₂O₂ play?', type: 'mcq', options: ['Colourless gas bubbles (O₂) evolve; H₂O₂ acts as a reducing agent (O: -1 → 0)', 'Brown gas evolves; H₂O₂ acts as an oxidizing agent', 'No reaction occurs because H₂O₂ is always an oxidizing agent', 'White precipitate forms; H₂O₂ acts as an acid'], answer: 'Colourless gas bubbles (O₂) evolve; H₂O₂ acts as a reducing agent (O: -1 → 0)', explanation: 'Against stronger oxidizing agents (Cl₂, MnO₄⁻), H₂O₂ is oxidized: H₂O₂ → O₂(g) + 2H⁺ + 2e⁻ (colourless gas bubbles evolved).' },
+      { id: 'm3-22', category: 'Reducing Agents (6.1.4)', prompt: 'In a redox titration between acidified MnO₄⁻(aq) and oxalate ions, C₂O₄²⁻(aq), what is C₂O₄²⁻(aq) oxidized to?', type: 'mcq', options: ['CO₂(g) (O.N. of C: +3 → +4)', 'CO(g) (O.N. of C: +3 → +2)', 'C(s) (O.N. of C: +3 → 0)', 'CH₄(g) (O.N. of C: +3 → -4)'], answer: 'CO₂(g) (O.N. of C: +3 → +4)', explanation: 'Section 6.1.4: C₂O₄²⁻(aq) → 2CO₂(g) + 2e⁻.' }
+    );
+  }
+})();
+
+// 2. Hook into app.js showScreen() and updateHUD() so Mode 9 & 10 screens/badges work
 (function extendCoreNavigation() {
   const _origShowScreen = window.showScreen;
   window.showScreen = function (id) {
@@ -37,7 +78,7 @@
 })();
 
 // =========================================================================
-// 2. MODE 9 DATA: ORGANIC CHEMISTRY REACTIONS (Topic XI c, 2021 HKDSE+)
+// 3. MODE 9 DATA: ORGANIC CHEMISTRY REACTIONS (Topic XI c, 2021 HKDSE+)
 // =========================================================================
 
 const ORGANIC_REACTIONS = [
@@ -80,7 +121,7 @@ const MODE9_QUESTIONS = [
 ];
 
 // =========================================================================
-// 3. MODE 10 DATA: HAZARD WARNING LABELS & SAFETY PRECAUTIONS
+// 4. MODE 10 DATA: HAZARD WARNING LABELS & SAFETY PRECAUTIONS
 // =========================================================================
 
 const HAZARD_LABELS = [
@@ -159,7 +200,7 @@ const MODE10_QUESTIONS = [
 ];
 
 // =========================================================================
-// 4. MODE 9 ENGINE (ORGANIC SYNTHESIS LAB)
+// 5. MODE 9 ENGINE (ORGANIC SYNTHESIS LAB)
 // =========================================================================
 
 const m9State = { deck: [], count: 0, current: null, answered: false };
@@ -245,7 +286,7 @@ function gradeMode9(clickedBtn, isCorrect, indexed, q) {
 }
 
 // =========================================================================
-// 5. MODE 10 ENGINE (HAZARD WARNING & LAB SAFETY)
+// 6. MODE 10 ENGINE (HAZARD WARNING & LAB SAFETY)
 // =========================================================================
 
 const m10State = { deck: [], count: 0, current: null, answered: false };
