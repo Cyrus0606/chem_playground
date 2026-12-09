@@ -1,6 +1,6 @@
 // =========================================================================
-// natural_copy.js — Natural Typography, Grammar & Clean Corner Labels
-// Removes pill highlights & extra corner tags + softens bolding
+// natural_copy.js — Natural Typography, Grammar & Clean Category Labels
+// Removes pill highlights & bolding on category tags while keeping swatches
 // =========================================================================
 (function () {
   'use strict';
@@ -35,20 +35,29 @@
       letter-spacing: normal !important;
     }
 
-    /* Flatten pill-style badges & remove tinted pill highlights */
+    /* Flatten category badges & text pills (excludes swatches, avatars & HUD badges) */
     .pg-clean-pill,
-    span.rounded-full,
-    span.rounded-lg.border,
-    span.rounded-md.border {
+    #q-category, #m4-drill-tag, #m4-type-tag, #m5-duel-type,
+    #m6-cat, #m7-rank-cat, #m7-blitz-cat, #m8-cat, #m9-cat,
+    #m10-cat, #m11-q-cat, #m12-q-cat, #rev-drill-mode-tag {
       background: transparent !important;
       background-color: transparent !important;
-      border-color: transparent !important;
+      border: none !important;
       box-shadow: none !important;
-      padding-left: 0 !important;
-      padding-right: 0 !important;
+      padding: 0 !important;
       font-weight: 400 !important;
       text-transform: none !important;
       letter-spacing: normal !important;
+      color: #64748b !important;
+    }
+
+    html.pg-dark .pg-clean-pill,
+    html.pg-dark #q-category, html.pg-dark #m4-drill-tag, html.pg-dark #m4-type-tag,
+    html.pg-dark #m5-duel-type, html.pg-dark #m6-cat, html.pg-dark #m7-rank-cat,
+    html.pg-dark #m7-blitz-cat, html.pg-dark #m8-cat, html.pg-dark #m9-cat,
+    html.pg-dark #m10-cat, html.pg-dark #m11-q-cat, html.pg-dark #m12-q-cat,
+    html.pg-dark #rev-drill-mode-tag {
+      color: #94a3b8 !important;
     }
 
     /* Hide unnecessary corner tags */
@@ -70,7 +79,6 @@
   function cleanCornerTags(root) {
     if (!root) return;
 
-    // 1. Hide hero unit/exercise pill ("4 Units • 19 Interactive Exercises")
     const hero = document.querySelector('#screen-home > div:first-child');
     if (hero) {
       hero.querySelectorAll('div, span').forEach(el => {
@@ -84,13 +92,20 @@
       });
     }
 
-    // 2. Hide corner "TOPIC X" / "TOPIC X • ..." tags
     root.querySelectorAll('span').forEach(sp => {
-      if (sp.closest('header') || sp.closest('#hud-stat-pill') || sp.closest('#pg-stat-pill')) return;
+      if (sp.closest('header') || sp.closest('#pg-stat-pill')) return;
+      if (sp.id === 'hud-err-count' || sp.id === 'hud-bm-count') return;
+
       const txt = (sp.textContent || '').trim();
+      if (!txt) return; // Keep empty colour swatches untouched
+
       if (/^Topic\s+\d+(\s*[•·].*)?$/i.test(txt)) {
         sp.classList.add('pg-hide-corner');
-      } else {
+      } else if (
+        sp.classList.contains('rounded-full') ||
+        (sp.classList.contains('border') &&
+          (sp.classList.contains('rounded') || sp.classList.contains('rounded-lg') || sp.classList.contains('rounded-md')))
+      ) {
         sp.classList.add('pg-clean-pill');
       }
     });
@@ -332,7 +347,6 @@
     applyNaturalHeroAndHeadings();
     runCleanup(document.body);
 
-    // Re-apply once more after other scripts finish initializing
     setTimeout(() => {
       applyNaturalCatalog();
       applyNaturalHeroAndHeadings();
