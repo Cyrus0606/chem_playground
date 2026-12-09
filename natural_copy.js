@@ -1,6 +1,6 @@
 // =========================================================================
-// natural_copy.js — Khan Academy-style instructional copy for ChemistryPlayground
-// Replaces AI-sounding taglines & gamified jargon with clear, natural phrasing
+// natural_copy.js — Natural Typography, Grammar & Clean Corner Labels
+// Removes pill highlights & extra corner tags + softens bolding
 // =========================================================================
 (function () {
   'use strict';
@@ -8,7 +8,96 @@
   window.__chemNaturalCopyLoaded = true;
 
   // =======================================================================
-  // 1. REWRITE TOPIC & SUBMODE DESCRIPTIONS (Khan Academy "Understand / Apply" style)
+  // 1. TYPOGRAPHY & PILL-HIGHLIGHT CLEANUP
+  // =======================================================================
+  const TYPE_CSS = `
+    /* Soften bold overuse across the app */
+    .font-extrabold { font-weight: 500 !important; }
+    .font-bold { font-weight: 400 !important; }
+    .font-semibold { font-weight: 400 !important; }
+
+    /* Reserve bold (700) strictly for main headings */
+    h1, h2, h3, #q-prompt, #m11-ext-metal, #m12-salt-name {
+      font-weight: 700 !important;
+    }
+
+    /* Keep buttons & nav items clean at medium weight */
+    .pg-btn-primary, .pg-btn-secondary, header button, nav button {
+      font-weight: 500 !important;
+    }
+
+    /* Keep answer options & prompts normal weight */
+    .m3-opt-btn, .m4-drill-btn, .m5-opt-btn, .m6-opt-btn, .m7-blitz-btn,
+    .m8-opt-btn, .m9-opt-btn, .m10-opt-btn, .m11-q-btn, .m12-cat-btn,
+    .m12-q-btn, .rev-opt-btn, .pg-mini-opt, p.uppercase.tracking-wider {
+      font-weight: 400 !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+    }
+
+    /* Flatten pill-style badges & remove tinted pill highlights */
+    .pg-clean-pill,
+    span.rounded-full,
+    span.rounded-lg.border,
+    span.rounded-md.border {
+      background: transparent !important;
+      background-color: transparent !important;
+      border-color: transparent !important;
+      box-shadow: none !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+      font-weight: 400 !important;
+      text-transform: none !important;
+      letter-spacing: normal !important;
+    }
+
+    /* Hide unnecessary corner tags */
+    .pg-hide-corner {
+      display: none !important;
+    }
+  `;
+
+  if (!document.getElementById('pg-natural-type-css')) {
+    const st = document.createElement('style');
+    st.id = 'pg-natural-type-css';
+    st.textContent = TYPE_CSS;
+    document.head.appendChild(st);
+  }
+
+  // =======================================================================
+  // 2. CLEAN UP UNNECESSARY CORNER PILLS & HIGHLIGHTS
+  // =======================================================================
+  function cleanCornerTags(root) {
+    if (!root) return;
+
+    // 1. Hide hero unit/exercise pill ("4 Units • 19 Interactive Exercises")
+    const hero = document.querySelector('#screen-home > div:first-child');
+    if (hero) {
+      hero.querySelectorAll('div, span').forEach(el => {
+        if (el.children.length === 0) {
+          const t = (el.textContent || '').trim();
+          if (/^\d+\s+Units\s*[•·]\s*\d+\s+Interactive\s+Exercises$/i.test(t) ||
+              /^Interactive\s+Science\s+Lab/i.test(t)) {
+            el.classList.add('pg-hide-corner');
+          }
+        }
+      });
+    }
+
+    // 2. Hide corner "TOPIC X" / "TOPIC X • ..." tags
+    root.querySelectorAll('span').forEach(sp => {
+      if (sp.closest('header') || sp.closest('#hud-stat-pill') || sp.closest('#pg-stat-pill')) return;
+      const txt = (sp.textContent || '').trim();
+      if (/^Topic\s+\d+(\s*[•·].*)?$/i.test(txt)) {
+        sp.classList.add('pg-hide-corner');
+      } else {
+        sp.classList.add('pg-clean-pill');
+      }
+    });
+  }
+
+  // =======================================================================
+  // 3. REWRITE TOPIC & SUBMODE DESCRIPTIONS
   // =======================================================================
   const NATURAL_TOPICS = {
     metals: {
@@ -16,19 +105,19 @@
       subtitle: 'Explore the reactivity series, metal extraction, oxide colours, and rust prevention.',
       submodes: [
         {
-          title: 'Oxide, Flame & Indicator Colours',
+          title: 'Oxide, flame & indicator colours',
           desc: 'Apply colour observations to identify heated oxides, flame tests, and rust indicators.'
         },
         {
-          title: 'Colour Recall Practice',
+          title: 'Colour recall practice',
           desc: 'Write the exact colour changes for metal oxides, flames, and insoluble layers from memory.'
         },
         {
-          title: 'Metal Extraction Methods',
+          title: 'Metal extraction methods',
           desc: 'Classify metals into electrolysis of molten ore, carbon reduction, or direct heating.'
         },
         {
-          title: 'Metals & Rusting Practice Quiz',
+          title: 'Metals & rusting practice quiz',
           desc: 'Test your understanding of displacement, steam reactions, and rusting conditions.'
         }
       ]
@@ -38,23 +127,23 @@
       subtitle: 'Identify cations with alkalis, prepare soluble and insoluble salts, and analyse titrations.',
       submodes: [
         {
-          title: 'Cation Identification with Alkalis',
+          title: 'Cation identification with alkalis',
           desc: 'Predict precipitate colours and solubility in dropwise and excess NaOH(aq) or NH₃(aq).'
         },
         {
-          title: 'Salt Preparation Methods',
+          title: 'Salt preparation methods',
           desc: 'Select precipitation, excess insoluble base, or titration based on salt solubility rules.'
         },
         {
-          title: 'Acids & Titrations Practice Quiz',
+          title: 'Acids & titrations practice quiz',
           desc: 'Apply pH concepts, gas drying rules, indicator choices, and dilution calculations.'
         },
         {
-          title: 'Comparing Sulphuric, Nitric & Hydrochloric Acids',
+          title: 'Comparing sulphuric, nitric & hydrochloric acids',
           desc: 'Understand how dilute and concentrated acids differ in reactions with metals and non-metals.'
         },
         {
-          title: 'Concentrated vs. Dilute Acids Quiz',
+          title: 'Concentrated vs. dilute acids quiz',
           desc: 'Identify evolved gases and chemical tests that distinguish common laboratory acids.'
         }
       ]
@@ -64,35 +153,35 @@
       subtitle: 'Track electron transfer, balance half-equations, and predict electrolytic cell products.',
       submodes: [
         {
-          title: 'Observable Colour Changes in Redox',
+          title: 'Observable colour changes in redox',
           desc: 'Identify solution colour shifts and determine which species is oxidized or reduced.'
         },
         {
-          title: 'Balancing Half-Equations',
+          title: 'Balancing half-equations',
           desc: 'Construct balanced ionic half-equations for common oxidizing and reducing agents.'
         },
         {
-          title: 'Oxidation Numbers & Redox Quiz',
+          title: 'Oxidation numbers & redox quiz',
           desc: 'Calculate oxidation numbers and apply acid selection and reagent storage rules.'
         },
         {
-          title: 'Ion, Gas & Solid Colours',
+          title: 'Ion, gas & solid colours',
           desc: 'Recognize the standard colours of aqueous ions, halogen solutions, gases, and solids.'
         },
         {
-          title: 'Electrochemical Series & Reaction Feasibility',
+          title: 'Electrochemical series & reaction feasibility',
           desc: 'Compare oxidizing and reducing strengths to predict whether a reaction occurs.'
         },
         {
-          title: 'Electrolysis & Chemical Cells',
+          title: 'Electrolysis & chemical cells',
           desc: 'Predict electrode products using ion position, concentration, and electrode material.'
         },
         {
-          title: 'Reactivity & Power Reference Chains',
+          title: 'Reactivity & power reference chains',
           desc: 'Review the core ordering sequences for metals, oxidizing agents, and anions.'
         },
         {
-          title: 'Chemical Hazard Labels & Lab Safety',
+          title: 'Chemical hazard labels & lab safety',
           desc: 'Match hazardous reagents with their warning symbols and safe handling procedures.'
         }
       ]
@@ -102,11 +191,11 @@
       subtitle: 'Connect functional groups across alkanes, alkenes, alcohols, carbonyls, esters, and amides.',
       submodes: [
         {
-          title: 'Organic Reactions Overview',
+          title: 'Organic reactions overview',
           desc: 'Review reagents, reaction conditions, and products across all 19 core conversions.'
         },
         {
-          title: 'Organic Synthesis Practice Quiz',
+          title: 'Organic synthesis practice quiz',
           desc: 'Select appropriate reagents and conditions for oxidation, reduction, and hydrolysis.'
         }
       ]
@@ -135,21 +224,15 @@
   }
 
   // =======================================================================
-  // 2. REWRITE HERO & SECTION HEADINGS IN PLAIN INSTRUCTIONAL ENGLISH
+  // 4. REWRITE HERO & SECTION HEADINGS
   // =======================================================================
   function applyNaturalHeroAndHeadings() {
     const hero = document.querySelector('#screen-home > div:first-child');
     if (hero) {
-      const badge = hero.querySelector('.inline-flex');
-      if (badge) {
-        badge.innerHTML = '<span>4 Units</span><span>•</span><span>19 Interactive Exercises</span>';
-      }
-
       const h2 = hero.querySelector('h2');
       if (h2) {
         h2.innerHTML = 'Practice Chemistry<br>step by <span class="text-[#10b981]">step.</span>';
       }
-
       const lead = hero.querySelector('p');
       if (lead) {
         lead.textContent =
@@ -167,9 +250,9 @@
   }
 
   // =======================================================================
-  // 3. CLEAN UP AI-SOUNDING PHRASES IN DYNAMIC FEEDBACK & REVIEW SCREENS
+  // 5. CHEMICAL CAPITALIZATION & ENGLISH GRAMMAR NORMALIZER
   // =======================================================================
-  const PHRASE_MAP = [
+  const EXACT_REPLACEMENTS = [
     ['Spot On! Full Marks', 'Correct'],
     ['Spot On! (+15 pts)', 'Correct (+15 pts)'],
     ['Spot On! (+10 pts)', 'Correct (+10 pts)'],
@@ -182,51 +265,86 @@
     ['Exact Spelling! (+15 pts)', 'Correct (+15 pts)'],
     ['Nailed It! (+12 pts)', 'Correct (+12 pts)'],
     ['Nailed It! (+10 pts)', 'Correct (+10 pts)'],
-    ['Not Quite — Added to Weakness Queue', 'Incorrect — Saved to Error Log'],
-    ['Still Tricky — Keep Reviewing', 'Incorrect — Try Again Later'],
+    ['Not Quite — Added to Weakness Queue', 'Incorrect — saved to Error Log'],
+    ['Still Tricky — Keep Reviewing', 'Incorrect — try again later'],
+    ['Spot on! Ready for the full lab.', 'Correct. Select a unit below to keep practising.'],
+    ['Why CANNOT ', 'Why can\'t '],
+    ['Electrolysis of Molten Ore', 'Electrolysis of molten ore'],
+    ['Carbon Reduction', 'Carbon reduction'],
+    ['Direct Heating', 'Direct heating'],
     ['Focus strictly on questions you got wrong. Clear them once mastered.', 'Review questions you answered incorrectly and remove them once you get them right.'],
     ['Questions you starred to review before exams.', 'Questions you saved to review later.'],
-    ['Auto-saves score, errors, bookmarks & topic progress.', 'Save your score, error log, bookmarks, and unit progress in this browser.'],
-    ['Spot on! Ready for the full lab.', 'Correct. Select a unit below to keep practising.']
+    ['Auto-saves score, errors, bookmarks & topic progress.', 'Save your score, error log, bookmarks, and unit progress in this browser.']
   ];
+
+  const MID_SENTENCE_CHEMICALS = [
+    'Unsubstituted amide', 'N-Substituted amide', 'Carboxylic acid',
+    'Haloalkane', 'Dihaloalkane', 'Alkane', 'Alkene', 'Alcohol',
+    'Aldehyde', 'Ketone', 'Ester', 'Carboxylate', 'Alkylamine',
+    'Alkylammonium salt', 'Ammonium salt', 'Ammonia', 'Water',
+    'Ammonium nitrate', 'Concentrated sulphuric acid', 'Concentrated nitric acid',
+    'Potassium permanganate', 'Potassium dichromate', 'Carbon monoxide',
+    'Hydrogen chloride', 'Hydrogen', 'Phosphorus', 'Methane', 'Methanol',
+    'Chlorine', 'Bromine', 'Lead', 'Mercury', 'Platinum', 'Nickel', 'Palladium',
+    'Aluminium oxide', 'Phosphorus trichloride', 'Oxidizing', 'Corrosive',
+    'Flammable', 'Toxic', 'Explosive'
+  ];
+
+  const CHEM_REGEX = new RegExp(
+    '([a-z0-9°),→⇌]\\s+)(' +
+      MID_SENTENCE_CHEMICALS.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') +
+    ')\\b',
+    'g'
+  );
+
+  function normalizeText(val) {
+    if (!val) return val;
+    let out = val;
+    for (const [bad, good] of EXACT_REPLACEMENTS) {
+      if (out.includes(bad)) out = out.split(bad).join(good);
+    }
+    out = out.replace(CHEM_REGEX, (_, prefix, term) => {
+      if (term === 'N-Substituted amide') return prefix + 'N-substituted amide';
+      return prefix + term.toLowerCase();
+    });
+    return out;
+  }
 
   function cleanNodePhrases(root) {
     if (!root) return;
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
     let node;
     while ((node = walker.nextNode())) {
-      let val = node.nodeValue;
-      if (!val) continue;
-      let changed = false;
-      for (const [bad, good] of PHRASE_MAP) {
-        if (val.includes(bad)) {
-          val = val.split(bad).join(good);
-          changed = true;
-        }
-      }
-      if (changed) node.nodeValue = val;
+      const val = node.nodeValue;
+      if (!val || !val.trim()) continue;
+      const cleaned = normalizeText(val);
+      if (cleaned !== val) node.nodeValue = cleaned;
     }
+  }
+
+  function runCleanup(root) {
+    cleanCornerTags(root || document.body);
+    cleanNodePhrases(root || document.body);
   }
 
   function boot() {
     applyNaturalCatalog();
     applyNaturalHeroAndHeadings();
-    cleanNodePhrases(document.body);
+    runCleanup(document.body);
+
+    // Re-apply once more after other scripts finish initializing
+    setTimeout(() => {
+      applyNaturalCatalog();
+      applyNaturalHeroAndHeadings();
+      runCleanup(document.body);
+    }, 120);
 
     if (typeof MutationObserver !== 'undefined') {
-      new MutationObserver(muts => {
-        for (const m of muts) {
-          if (m.type === 'childList') {
-            m.addedNodes.forEach(n => {
-              if (n.nodeType === 1 || n.nodeType === 3) {
-                cleanNodePhrases(n.nodeType === 3 ? n.parentNode : n);
-              }
-            });
-          } else if (m.type === 'characterData' && m.target) {
-            cleanNodePhrases(m.target.parentNode);
-          }
-        }
-      }).observe(document.body, { childList: true, characterData: true, subtree: true });
+      let timer = 0;
+      new MutationObserver(() => {
+        clearTimeout(timer);
+        timer = setTimeout(() => runCleanup(document.body), 60);
+      }).observe(document.body, { childList: true, subtree: true });
     }
   }
 
