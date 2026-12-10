@@ -1,6 +1,6 @@
 // =========================================================================
-// organic_hazard.js — Mode 9 (Organic Synthesis) & Mode 10 (Hazard Labels)
-// Readable layout + all-at-once bank viewer + silent access control
+// organic_hazard.js — Mode 9 (Organic Synthesis + Flashcards) & Mode 10
+// Interactive flip-card deck + list view + silent role access control
 // =========================================================================
 
 // 1. Patch app.js Reference Tables (30.5 & 30.6), Mode 2 Half-Equations, and Mode 3 Traps
@@ -44,7 +44,7 @@
   }
 })();
 
-// 2. Readable Question Layout Stylesheet (Works cleanly in Light & Dark Mode)
+// 2. Readable Question & Flashcard Stylesheet (Works cleanly in Light & Dark Mode)
 (function injectReadableQuestionStyles() {
   if (document.getElementById('m9-readable-css')) return;
   const st = document.createElement('style');
@@ -132,6 +132,37 @@
       gap: 0.25rem;
     }
 
+    /* Interactive Flashcard Styling */
+    .m9-flashcard {
+      border-radius: 20px;
+      padding: 1.5rem 1.75rem;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.15s ease, border-color 0.2s ease, box-shadow 0.15s ease;
+    }
+    .m9-flashcard:hover {
+      border-color: #10b981;
+      transform: translateY(-2px);
+    }
+    html.pg-dark .m9-flashcard {
+      border-color: #334155;
+      background: #0f172a;
+    }
+    html.pg-dark .m9-flashcard:hover {
+      border-color: #34d399;
+    }
+    .m9-flashcard-back {
+      border-color: #10b981 !important;
+      background: #f0fdf4 !important;
+    }
+    html.pg-dark .m9-flashcard-back {
+      border-color: #10b981 !important;
+      background: rgba(6, 78, 59, 0.28) !important;
+    }
+
+    /* Compact List Cards */
     .m9-ex-card {
       border-radius: 16px;
       padding: 1.25rem;
@@ -384,7 +415,7 @@ const MODE10_QUESTIONS = [
 ];
 
 // =========================================================================
-// 6. MODE 9 ENGINE (SILENT ACCESS CONTROL + VIEW ALL PANEL)
+// 6. MODE 9 ENGINE (INTERACTIVE FLASHCARD DECK + LIST VIEW + SILENT ACCESS)
 // =========================================================================
 
 const m9State = {
@@ -395,6 +426,9 @@ const m9State = {
   poolFilter: 'all',
   activeSub: 'sheet',
   exViewTier: 'all',
+  exDisplayMode: 'flashcard', // 'flashcard' | 'list'
+  exCardIdx: 0,
+  exCardFlipped: false,
   exSearch: '',
   exShowAnswers: true,
   exRevealedSet: new Set()
@@ -478,6 +512,24 @@ function getAllExclusiveForCurrentRole() {
   return [...MODE9_EXCLUSIVE_QUESTIONS];
 }
 
+function getFilteredExclusiveList() {
+  let list = getAllExclusiveForCurrentRole();
+  if (hasAdminAccess()) {
+    if (m9State.exViewTier === 'vip') list = [...MODE9_EXCLUSIVE_QUESTIONS];
+    else if (m9State.exViewTier === 'admin') list = [...MODE9_ADMIN_ONLY_QUESTIONS];
+  }
+  const qSearch = m9State.exSearch.trim().toLowerCase();
+  if (qSearch) {
+    list = list.filter(q =>
+      q.prompt.toLowerCase().includes(qSearch) ||
+      q.cat.toLowerCase().includes(qSearch) ||
+      q.exp.toLowerCase().includes(qSearch) ||
+      q.options.some(o => o.toLowerCase().includes(qSearch))
+    );
+  }
+  return list;
+}
+
 function getAvailableMode9Questions() {
   if (!hasExclusiveAccess()) {
     return MODE9_QUESTIONS;
@@ -504,7 +556,7 @@ function ensureMode9ExclusiveElements() {
     exTab.id = 'm9-tab-exclusive';
     exTab.type = 'button';
     exTab.className = 'hidden';
-    exTab.textContent = 'Full Bank';
+    exTab.textContent = 'Flashcards';
     exTab.onclick = () => switchMode9Sub('exclusive');
     tabBar.appendChild(exTab);
   }
@@ -531,11 +583,56 @@ window.setMode9PoolFilter = function (filter) {
 window.setExclusiveViewTier = function (tier) {
   if (!hasAdminAccess()) return;
   m9State.exViewTier = (tier === 'vip' || tier === 'admin') ? tier : 'all';
+  m9State.exCardIdx = 0;
+  m9State.exCardFlipped = false;
+  renderExclusiveAllPanel();
+};
+
+window.setExclusiveDisplayMode = function (mode) {
+  m9State.exDisplayMode = mode === 'list' ? 'list' : 'flashcard';
+  m9State.exCardFlipped = false;
+  renderExclusiveAllPanel();
+};
+
+window.flipExclusiveFlashcard = function () {
+  m9State.exCardFlipped = !m9State.exCardFlipped;
+  renderExclusiveAllPanel();
+};
+
+window.stepExclusiveFlashcard = function (delta) {
+  const list = getFilteredExclusiveList();
+  if (list.length === 0) return;
+  m9State.exCardIdx = (m9State.exCardIdx + delta + list.length) % list.length;
+  m9State.exCardFlipped = false;
+  renderExclusiveAllPanel();
+};
+
+window.jumpExclusiveFlashcard = function (idx) {
+  const list = getFilteredExclusiveList();
+  if (list.length === 0) return;
+  m9State.exCardIdx = Math.max(0, Math.min(list.length - 1, Number(idx) || 0));
+  m9State.exCardFlipped = false;
+  renderExclusiveAllPanel();
+};
+
+window.shuffleExclusiveFlashcards = function () {
+  if (hasAdminAccess() && m9State.exViewTier === 'admin') {
+    MODE9_ADMIN_ONLY_QUESTIONS.sort(() => Math.random() - 0.5);
+  } else if (hasAdminAccess() && m9State.exViewTier === 'vip') {
+    MODE9_EXCLUSIVE_QUESTIONS.sort(() => Math.random() - 0.5);
+  } else {
+    MODE9_EXCLUSIVE_QUESTIONS.sort(() => Math.random() - 0.5);
+    MODE9_ADMIN_ONLY_QUESTIONS.sort(() => Math.random() - 0.5);
+  }
+  m9State.exCardIdx = 0;
+  m9State.exCardFlipped = false;
   renderExclusiveAllPanel();
 };
 
 window.filterExclusiveViewSearch = function (val) {
   m9State.exSearch = String(val || '');
+  m9State.exCardIdx = 0;
+  m9State.exCardFlipped = false;
   renderExclusiveAllPanel();
 };
 
@@ -554,6 +651,84 @@ window.toggleSingleExclusiveAns = function (id) {
   renderExclusiveAllPanel();
 };
 
+function renderFlashcardDeckHTML(list, letters) {
+  if (list.length === 0) {
+    return `<div class="p-8 text-center rounded-2xl border border-slate-800 text-slate-400 text-sm">No cards match "${escapeHTML(m9State.exSearch)}".</div>`;
+  }
+
+  if (m9State.exCardIdx >= list.length) m9State.exCardIdx = 0;
+  const idx = m9State.exCardIdx;
+  const q = list[idx];
+  const flipped = m9State.exCardFlipped;
+
+  const frontOptionsHtml = q.options.map((opt, oi) => {
+    const parts = opt.split(' | ').map(p => `<div>${escapeHTML(p)}</div>`).join('');
+    return `
+      <div class="m9-ex-opt-row">
+        <span class="m9-opt-letter">${letters[oi] || (oi + 1)}</span>
+        <div class="m9-opt-body">${parts}</div>
+      </div>
+    `;
+  }).join('');
+
+  const correctParts = q.options[q.ans].split(' | ').map(p => `<div>${escapeHTML(p)}</div>`).join('');
+
+  return `
+    <div class="space-y-4">
+      <!-- Progress bar & card jump selector -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <span>Card ${idx + 1} of ${list.length} · ${escapeHTML(q.cat)}</span>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="shuffleExclusiveFlashcards()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">Shuffle</button>
+          <select onchange="jumpExclusiveFlashcard(this.value)" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs text-slate-200">
+            ${list.map((item, i) => `<option value="${i}" ${i === idx ? 'selected' : ''}>Card ${i + 1}: ${escapeHTML(item.cat)}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+
+      <!-- Clickable Flashcard -->
+      <div onclick="flipExclusiveFlashcard()" class="m9-flashcard ${flipped ? 'm9-flashcard-back' : ''} space-y-4">
+        <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+          <span>${flipped ? 'Answer & Explanation' : 'Question'}</span>
+          <span class="text-emerald-600 dark:text-emerald-400">${flipped ? 'Click card to see question' : 'Click card to flip'}</span>
+        </div>
+
+        ${!flipped ? `
+          <div>${formatReadablePrompt(q.prompt)}</div>
+          <div class="grid grid-cols-1 gap-2 pt-1">
+            ${frontOptionsHtml}
+          </div>
+        ` : `
+          <div class="space-y-3">
+            <div class="text-xs text-slate-500 dark:text-slate-400">${escapeHTML(q.prompt)}</div>
+            <div class="m9-ex-opt-row m9-ex-opt-correct">
+              <span class="m9-opt-letter">${letters[q.ans]}</span>
+              <div class="m9-opt-body">${correctParts}</div>
+              <span class="text-xs font-mono shrink-0 self-center">✓</span>
+            </div>
+            <div class="p-3.5 rounded-xl bg-white/70 dark:bg-slate-900/70 border border-emerald-500/25 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+              ${escapeHTML(q.exp)}
+            </div>
+          </div>
+        `}
+      </div>
+
+      <!-- Prev / Flip / Next Navigation -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="stepExclusiveFlashcard(-1)" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm border border-slate-700 transition">
+          ← Previous
+        </button>
+        <button type="button" onclick="flipExclusiveFlashcard()" class="py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-white text-xs sm:text-sm transition">
+          ${flipped ? 'Show Question' : 'Flip Card'}
+        </button>
+        <button type="button" onclick="stepExclusiveFlashcard(1)" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs sm:text-sm border border-slate-700 transition">
+          Next →
+        </button>
+      </div>
+    </div>
+  `;
+}
+
 function renderExclusiveAllPanel() {
   ensureMode9ExclusiveElements();
   const panel = document.getElementById('m9-panel-exclusive-view');
@@ -564,24 +739,10 @@ function renderExclusiveAllPanel() {
     return;
   }
 
-  let list = getAllExclusiveForCurrentRole();
-  if (hasAdminAccess()) {
-    if (m9State.exViewTier === 'vip') list = [...MODE9_EXCLUSIVE_QUESTIONS];
-    else if (m9State.exViewTier === 'admin') list = [...MODE9_ADMIN_ONLY_QUESTIONS];
-  }
-
-  const qSearch = m9State.exSearch.trim().toLowerCase();
-  if (qSearch) {
-    list = list.filter(q =>
-      q.prompt.toLowerCase().includes(qSearch) ||
-      q.cat.toLowerCase().includes(qSearch) ||
-      q.exp.toLowerCase().includes(qSearch) ||
-      q.options.some(o => o.toLowerCase().includes(qSearch))
-    );
-  }
-
+  const list = getFilteredExclusiveList();
   const totalCount = getAllExclusiveForCurrentRole().length;
   const letters = ['A', 'B', 'C', 'D'];
+  const isFlashcard = m9State.exDisplayMode === 'flashcard';
 
   const adminTierControls = hasAdminAccess()
     ? `
@@ -593,7 +754,7 @@ function renderExclusiveAllPanel() {
     `
     : '';
 
-  const cardsHtml = list.length === 0
+  const listCardsHtml = list.length === 0
     ? `<div class="p-8 text-center rounded-2xl border border-slate-800 text-slate-400 text-sm">No questions match "${escapeHTML(m9State.exSearch)}".</div>`
     : list.map((q, idx) => {
         const showAns = m9State.exShowAnswers || m9State.exRevealedSet.has(q.id);
@@ -636,16 +797,19 @@ function renderExclusiveAllPanel() {
   panel.innerHTML = `
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-800">
       <div>
-        <h2 class="text-xl sm:text-2xl font-bold text-white">Extended Question Bank (${list.length})</h2>
-        <p class="text-sm text-slate-300 mt-0.5">All past-paper reaction questions in one scrollable list.</p>
+        <h2 class="text-xl sm:text-2xl font-bold text-white">Organic Flashcards &amp; Bank (${list.length})</h2>
+        <p class="text-sm text-slate-300 mt-0.5">${isFlashcard ? 'Click any card to flip between the question and answer.' : 'Browse all questions in a single scrollable list.'}</p>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <button type="button" onclick="toggleExclusiveAnswersAll()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-100 border border-slate-700 transition">
-          ${m9State.exShowAnswers ? 'Hide All Answers' : 'Show All Answers'}
-        </button>
-        <button type="button" onclick="switchMode9Sub('quiz')" class="px-4 py-2 rounded-xl bg-teal-400 hover:bg-teal-300 text-slate-950 text-xs transition">
-          Practice in Quiz →
-        </button>
+        <div class="inline-flex rounded-xl bg-slate-900 p-0.5 border border-slate-800 gap-1 text-xs">
+          <button type="button" onclick="setExclusiveDisplayMode('flashcard')" class="px-3 py-1.5 rounded-lg transition ${isFlashcard ? 'bg-teal-400 text-slate-950' : 'text-slate-400 hover:text-white'}">Flashcards</button>
+          <button type="button" onclick="setExclusiveDisplayMode('list')" class="px-3 py-1.5 rounded-lg transition ${!isFlashcard ? 'bg-teal-400 text-slate-950' : 'text-slate-400 hover:text-white'}">All Questions</button>
+        </div>
+        ${!isFlashcard ? `
+          <button type="button" onclick="toggleExclusiveAnswersAll()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs text-slate-100 border border-slate-700 transition">
+            ${m9State.exShowAnswers ? 'Hide Answers' : 'Show Answers'}
+          </button>
+        ` : ''}
       </div>
     </div>
 
@@ -660,9 +824,7 @@ function renderExclusiveAllPanel() {
       />
     </div>
 
-    <div class="space-y-4">
-      ${cardsHtml}
-    </div>
+    ${isFlashcard ? renderFlashcardDeckHTML(list, letters) : `<div class="space-y-4">${listCardsHtml}</div>`}
   `;
 }
 
@@ -674,7 +836,7 @@ window.updateMode9ExclusiveUI = function () {
     if (hasExclusiveAccess()) {
       exTab.classList.remove('hidden');
       const cnt = getAllExclusiveForCurrentRole().length;
-      exTab.textContent = `Full Bank (${cnt})`;
+      exTab.textContent = `Flashcards (${cnt})`;
     } else {
       exTab.classList.add('hidden');
     }
@@ -716,7 +878,7 @@ window.updateMode9ExclusiveUI = function () {
     bar.innerHTML = `
       <div class="flex flex-wrap items-center gap-3">
         <span class="text-slate-400">Question Pool (${total})</span>
-        <button type="button" onclick="switchMode9Sub('exclusive')" class="text-emerald-400 hover:underline">View All ${exTotal} →</button>
+        <button type="button" onclick="switchMode9Sub('exclusive')" class="text-emerald-400 hover:underline">Open Flashcards (${exTotal}) →</button>
       </div>
       <div class="inline-flex flex-wrap rounded-lg bg-slate-900 p-0.5 border border-slate-800 gap-1">
         <button type="button" onclick="setMode9PoolFilter('all')" class="px-2.5 py-1 rounded-md transition ${f === 'all' ? 'bg-teal-400 text-slate-950' : 'text-slate-400 hover:text-white'}">All (${total})</button>
@@ -730,7 +892,7 @@ window.updateMode9ExclusiveUI = function () {
     bar.innerHTML = `
       <div class="flex flex-wrap items-center gap-3">
         <span class="text-slate-400">Question Pool (${total})</span>
-        <button type="button" onclick="switchMode9Sub('exclusive')" class="text-emerald-400 hover:underline">View All ${MODE9_EXCLUSIVE_QUESTIONS.length} →</button>
+        <button type="button" onclick="switchMode9Sub('exclusive')" class="text-emerald-400 hover:underline">Open Flashcards (${MODE9_EXCLUSIVE_QUESTIONS.length}) →</button>
       </div>
       <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-800 gap-1">
         <button type="button" onclick="setMode9PoolFilter('all')" class="px-2.5 py-1 rounded-md transition ${!isEx ? 'bg-teal-400 text-slate-950' : 'text-slate-400 hover:text-white'}">All (${total})</button>
@@ -954,4 +1116,20 @@ function gradeMode10(clickedBtn, isCorrect, indexed, q) {
   document.getElementById('m10-fb-details').innerHTML = q.exp;
   updateHUD();
   fb.classList.remove('hidden');
+}
+
+// =========================================================================
+// 8. AUTO-SYNC BRIDGE (Ensures UI loads cleanly regardless of script order)
+// =========================================================================
+function initMode9ExclusiveBridge() {
+  ensureMode9ExclusiveElements();
+  if (typeof window.updateMode9ExclusiveUI === 'function') {
+    window.updateMode9ExclusiveUI();
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => setTimeout(initMode9ExclusiveBridge, 80));
+} else {
+  setTimeout(initMode9ExclusiveBridge, 80);
 }
