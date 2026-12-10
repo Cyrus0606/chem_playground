@@ -102,7 +102,8 @@ const TOPIC_CATALOG = [
       </svg>`,
     submodes: [
       { type: 'learn', title: 'Organic reactions overview', desc: 'Review reagents, reaction conditions, and products across all 19 core conversions.', tag: 'Mode 9A', action: () => startMode9('sheet') },
-      { type: 'boss',  title: 'Organic synthesis practice quiz', desc: 'Select appropriate reagents and conditions for oxidation, reduction, and hydrolysis.', tag: 'Mode 9B', action: () => startMode9('quiz') }
+      { type: 'boss',  title: 'Organic synthesis practice quiz', desc: 'Select appropriate reagents and conditions for oxidation, reduction, and hydrolysis.', tag: 'Mode 9B', action: () => startMode9('quiz') },
+      { type: 'practice', title: 'Organic reaction flashcards', desc: 'Flip through past-paper reaction cards and test your recall.', tag: 'Mode 9C', exclusiveOnly: true, action: () => startMode9('exclusive') }
     ]
   }
 ];
