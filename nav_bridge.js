@@ -26,7 +26,7 @@
     //   ├── index.html
     //   ├── PhysicsParadise/index.html
     //   └── ChemistryPlayground/index.html
-    let hubUrl = 'https://cyrus0606.github.io/ScienceSancutary/';
+    let hubUrl = 'https://cyrus0606.github.io/ScienceSanctuary/';
     let phyUrl = 'https://cyrus0606.github.io/phy_paradise/';
     let chemUrl = 'https://cyrus0606.github.io/chem_playground/';
 
